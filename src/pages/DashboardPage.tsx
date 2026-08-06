@@ -303,6 +303,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
           </table>
         </div>
       </div>
+
+      {/* Project Credits Footer */}
+      <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 font-sans gap-2 pb-2">
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-slate-700">LexiClause AI Pro</span>
+          <span className="text-slate-300">•</span>
+          <span>Deep Learning Contract Intelligence</span>
+        </div>
+        <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-md text-slate-700 font-mono text-[11px]">
+          <span>Developed & Maintained by</span>
+          <span className="font-bold text-blue-700">Pramod Mahajan</span>
+        </div>
+      </div>
     </div>
   );
 };
