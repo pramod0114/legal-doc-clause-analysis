@@ -1,0 +1,25 @@
+MUTUAL NON-DISCLOSURE AGREEMENT (NDA)
+
+This Mutual Non-Disclosure Agreement ("Agreement") is made and entered into as of March 1, 2026, by and between Meridian BioTech Inc. ("Company A") and Quantum AI Laboratories Inc. ("Company B").
+
+1. PURPOSE
+The parties wish to explore a potential strategic business opportunity regarding joint machine learning models for genomic analysis ("Purpose"). In connection with the Purpose, each party may disclose to the other certain proprietary and non-public technical, commercial, and financial information.
+
+2. DEFINITION OF CONFIDENTIAL INFORMATION
+"Confidential Information" refers to any proprietary information, technical data, trade secrets, know-how, research, product plans, customer lists, software algorithms, source code, and business operations disclosed orally or in writing.
+
+3. NON-USE AND NON-DISCLOSURE
+Receiving Party agrees to keep Confidential Information strictly confidential and shall not disclose, copy, publish, or distribute Confidential Information to any third party. Receiving Party shall restrict access solely to its employees and contractors who have a strict need-to-know for the Purpose and are bound by written non-disclosure obligations at least as restrictive as this Agreement.
+
+4. EXCLUSIONS
+Confidential Information does not include information that:
+(a) is or becomes publicly available without breach of this Agreement;
+(b) was already in Receiving Party's lawful possession prior to disclosure;
+(c) is independently developed by Receiving Party without reference to Disclosing Party's Confidential Information; or
+(d) is required to be disclosed pursuant to a valid court order or government subpoena, provided Receiving Party gives prompt written notice to Disclosing Party.
+
+5. DURATION OF OBLIGATIONS
+The obligations of confidentiality shall survive for a period of five (5) years from the date of disclosure. Upon written request, Receiving Party shall promptly return or destroy all tangible copies of Disclosing Party's Confidential Information.
+
+6. GOVERNING LAW
+This Agreement shall be governed by the laws of the State of California, United States.

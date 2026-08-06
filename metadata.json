@@ -1,0 +1,6 @@
+{
+  "name": "Legal Document Clause Analysis and Contract Comparison Platform",
+  "description": "Deep learning and NLP platform for legal document clause classification, entity extraction, semantic contract comparison, and AI review flagging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

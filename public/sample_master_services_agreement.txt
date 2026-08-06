@@ -1,0 +1,21 @@
+MASTER SERVICES AGREEMENT (MSA)
+
+This Master Services Agreement ("Agreement") is entered into as of January 15, 2026 ("Effective Date"), by and between AlphaTech Solutions LLC, a Delaware corporation ("Provider"), and Nexus Global Inc., a California corporation ("Client").
+
+1. SERVICES AND DELIVERABLES
+Provider agrees to perform professional cloud engineering, software consulting, and infrastructure optimization services ("Services") as specified in executed Statements of Work ("SOW").
+
+2. PAYMENT TERMS AND INVOICING
+Client shall pay all undisputed invoices within thirty (30) days from the invoice date. Late payments shall accrue interest at the rate of 1.5% per month or the maximum rate permitted by applicable law. Client shall reimburse Provider for all reasonable out-of-pocket travel expenses incurred in connection with the Services.
+
+3. CONFIDENTIALITY OBLIGATIONS
+Each party ("Receiving Party") agrees to protect all confidential or proprietary technical, financial, and business information disclosed by the other party ("Disclosing Party") with the same degree of care used for its own confidential materials, but not less than reasonable care. Confidential Information shall not include information that is publicly known or independently developed without reliance on Disclosing Party's information.
+
+4. TERM AND TERMINATION
+This Agreement commences on the Effective Date and shall continue for an initial period of twelve (12) months. Either party may terminate this Agreement without cause upon providing sixty (60) days prior written notice to the other party. Either party may terminate immediately for cause if the other party breaches a material obligation and fails to cure such breach within fourteen (14) days of receiving written notice.
+
+5. INDEMNIFICATION AND LIABILITY CAP
+Provider shall defend, indemnify, and hold harmless Client against any third-party claims, suits, or demands arising out of gross negligence, willful misconduct, or direct infringement of third-party intellectual property rights. IN NO EVENT SHALL EITHER PARTY BE LIABLE FOR ANY INDIRECT, CONSEQUENTIAL, PUNATIVE, OR SPECIAL DAMAGES. PROVIDER'S AGGREGATE CUMULATIVE LIABILITY UNDER THIS AGREEMENT SHALL NOT EXCEED THE TOTAL FEES PAID BY CLIENT TO PROVIDER IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+
+6. GOVERNING LAW AND JURISDICTION
+This Agreement shall be governed by, construed, and enforced in accordance with the laws of the State of Delaware, without regard to its conflict of law principles. Any dispute arising under or relating to this Agreement shall be resolved exclusively in the state or federal courts located in Wilmington, Delaware.
