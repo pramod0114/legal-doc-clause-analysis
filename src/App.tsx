@@ -17,8 +17,8 @@ import { ModelPerformancePage } from './pages/ModelPerformancePage';
 import { loadSampleContractsApi } from './services/api';
 
 export function MainAppContent() {
-  const [activeTab, setActiveTab] = useState<string>('landing');
-  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('analysis');
+  const [selectedDocId, setSelectedDocId] = useState<string | null>('sample-msa');
 
   const handleDocumentAnalyzed = (docId: string) => {
     setSelectedDocId(docId);
@@ -27,6 +27,7 @@ export function MainAppContent() {
 
   const handleSelectDocument = (docId: string) => {
     setSelectedDocId(docId);
+    setActiveTab('analysis');
   };
 
   const handleLoadSamples = async () => {
@@ -38,19 +39,19 @@ export function MainAppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 font-sans flex flex-col">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans flex flex-col">
       {/* Top Legal Disclaimer Banner */}
       <DisclaimerBanner />
 
       {/* Main App Navigation Header */}
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+      <div className="flex-1 flex w-full">
         {/* Persistent Sidebar */}
         <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} selectedDocId={selectedDocId} />
 
         {/* Dynamic Page Workspace */}
-        <main className="flex-1 p-6 overflow-x-hidden">
+        <main className="flex-1 p-6 md:p-8 overflow-x-hidden">
           {activeTab === 'landing' && (
             <LandingPage setActiveTab={setActiveTab} onLoadSamples={handleLoadSamples} />
           )}

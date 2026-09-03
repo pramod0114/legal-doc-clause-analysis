@@ -153,13 +153,13 @@ This Agreement shall be governed by the laws of the State of California, United 
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-700 text-[10px] font-mono font-bold uppercase mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            <span>LEGAL DOCUMENT INGESTION PIPELINE</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ede9fe] text-[#6355d8] text-xs font-semibold mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#6355d8]" />
+            <span>Document Ingestion Pipeline</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Upload Legal Document for Legal-BERT Classification</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Upload Legal Document for Legal-BERT Classification</h1>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
             Upload PDF, DOCX, or TXT agreements. Automatic OCR handles scanned contracts for neural parsing.
           </p>
@@ -170,12 +170,12 @@ This Agreement shall be governed by the laws of the State of California, United 
           onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
           onDragLeave={() => setIsDragOver(false)}
           onDrop={handleDrop}
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-all ${
+          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
             isDragOver
-              ? 'border-blue-600 bg-blue-50/50'
+              ? 'border-[#6355d8] bg-purple-50/50'
               : file
               ? 'border-emerald-500 bg-emerald-50/20'
-              : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'
+              : 'border-slate-200 hover:border-[#6355d8]/50 bg-slate-50/40'
           }`}
         >
           <input
@@ -187,74 +187,74 @@ This Agreement shall be governed by the laws of the State of California, United 
           />
 
           <label htmlFor="file-upload" className="cursor-pointer space-y-3 block">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#ede9fe] text-[#6355d8] flex items-center justify-center shadow-2xs border border-purple-100">
               <UploadCloud className="w-6 h-6" />
             </div>
 
             {file ? (
               <div>
-                <p className="text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5 font-mono">
+                <p className="text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5">
                   <CheckCircle className="w-4 h-4" />
                   <span>{file.name}</span>
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5 font-mono">{(file.size / 1024).toFixed(1)} KB • Click or drop another to replace</p>
+                <p className="text-xs text-slate-500 mt-0.5">{(file.size / 1024).toFixed(1)} KB • Click or drop another to replace</p>
               </div>
             ) : (
               <div>
-                <p className="text-xs font-bold text-slate-800">
-                  Drag and drop contract file here, or <span className="text-blue-600 underline">browse computer</span>
+                <p className="text-xs font-semibold text-slate-800">
+                  Drag and drop contract file here, or <span className="text-[#6355d8] underline font-bold">browse computer</span>
                 </p>
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">SUPPORTS PDF, DOCX, TXT UP TO 15MB</p>
+                <p className="text-xs text-slate-400 mt-1 font-medium">Supports PDF, DOCX, TXT up to 15MB</p>
               </div>
             )}
           </label>
         </div>
 
         {/* OCR & Validation Options */}
-        <div className="flex flex-wrap items-center justify-between gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
-          <label className="flex items-center gap-2 cursor-pointer text-slate-800 font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/70 text-xs">
+          <label className="flex items-center gap-2.5 cursor-pointer text-slate-700 font-medium">
             <input
               type="checkbox"
               checked={ocrEnabled}
               onChange={(e) => setOcrEnabled(e.target.checked)}
-              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="rounded border-slate-300 text-[#6355d8] focus:ring-[#6355d8]"
             />
-            <span className="font-mono text-xs">Enable Automatic OCR Engine for scanned PDF documents</span>
+            <span>Enable Automatic OCR Engine for scanned PDF documents</span>
           </label>
 
-          <span className="text-[10px] text-slate-500 font-mono font-bold uppercase">STRICT DATA SECURITY</span>
+          <span className="text-xs text-slate-400 font-medium">Strict Data Privacy & Encryption</span>
         </div>
 
         {/* Sample Files Section */}
-        <div className="p-4 bg-blue-50/60 rounded-lg border border-blue-200 text-xs space-y-2">
+        <div className="p-4 bg-[#ede9fe]/30 rounded-2xl border border-purple-100 text-xs space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-mono font-bold text-blue-900 text-[11px] uppercase flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-blue-700" />
+            <span className="font-bold text-[#6355d8] text-xs flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-[#6355d8]" />
               <span>Test Sample Contracts</span>
             </span>
-            <span className="text-[10px] font-mono text-blue-700">1-CLICK LOAD OR DOWNLOAD</span>
+            <span className="text-[11px] font-medium text-slate-500">1-click load or download</span>
           </div>
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-2 pt-0.5">
             <button
               type="button"
               onClick={() => handleLoadSampleDirectly('Sample_Master_Services_Agreement.txt', SAMPLE_MSA_TEXT)}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-mono font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 bg-[#6355d8] hover:bg-[#5244ca] text-white rounded-xl font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
             >
-              ⚡ Load Sample MSA into Upload
+              ⚡ Load Sample MSA
             </button>
 
             <button
               type="button"
               onClick={() => handleLoadSampleDirectly('Sample_Non_Disclosure_Agreement.txt', SAMPLE_NDA_TEXT)}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-mono font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 bg-[#6355d8] hover:bg-[#5244ca] text-white rounded-xl font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
             >
-              ⚡ Load Sample NDA into Upload
+              ⚡ Load Sample NDA
             </button>
 
             <a
               href="/sample_master_services_agreement.txt"
               download="sample_master_services_agreement.txt"
-              className="px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-900 border border-blue-300 rounded font-mono font-bold text-[11px] flex items-center gap-1 transition-colors"
+              className="px-3.5 py-2 bg-white hover:bg-purple-50 text-slate-700 border border-slate-200/90 rounded-xl font-semibold text-xs flex items-center gap-1 transition-colors shadow-2xs"
             >
               📄 Download MSA File
             </a>
@@ -262,7 +262,7 @@ This Agreement shall be governed by the laws of the State of California, United 
             <a
               href="/sample_non_disclosure_agreement.txt"
               download="sample_non_disclosure_agreement.txt"
-              className="px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-900 border border-blue-300 rounded font-mono font-bold text-[11px] flex items-center gap-1 transition-colors"
+              className="px-3.5 py-2 bg-white hover:bg-purple-50 text-slate-700 border border-slate-200/90 rounded-xl font-semibold text-xs flex items-center gap-1 transition-colors shadow-2xs"
             >
               🔒 Download NDA File
             </a>
@@ -270,7 +270,7 @@ This Agreement shall be governed by the laws of the State of California, United 
         </div>
 
         {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center gap-2">
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -281,17 +281,17 @@ This Agreement shall be governed by the laws of the State of California, United 
           <button
             onClick={handleUploadAndAnalyze}
             disabled={!file || statusStep > 0}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-md text-xs font-bold shadow-2xs flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+            className="bg-[#6355d8] hover:bg-[#5244ca] text-white px-6 py-2.5 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             {statusStep > 0 ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>RUNNING PIPELINE...</span>
+                <span>Running Pipeline...</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>ANALYZE CONTRACT WITH LEGAL-BERT</span>
+                <span>Analyze Contract with Legal-BERT</span>
               </>
             )}
           </button>
@@ -300,13 +300,13 @@ This Agreement shall be governed by the laws of the State of California, United 
 
       {/* Analysis Progress Steps */}
       {statusStep > 0 && (
-        <div className="bg-slate-900 text-white p-6 rounded-xl shadow-md space-y-4 border border-slate-800">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h2 className="text-xs font-mono font-bold flex items-center gap-2 uppercase">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
+        <div className="bg-white p-6 rounded-2xl shadow-2xs space-y-4 border border-slate-200/80">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 className="text-xs font-bold text-slate-900 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-[#6355d8]" />
               <span>Deep Learning Processing Pipeline Status</span>
             </h2>
-            <span className="text-xs text-blue-400 font-mono font-bold">STEP {statusStep} OF 7</span>
+            <span className="text-xs text-[#6355d8] font-bold">Step {statusStep} of 7</span>
           </div>
 
           <div className="space-y-2">
@@ -314,16 +314,16 @@ This Agreement shall be governed by the laws of the State of California, United 
               const isDone = statusStep > idx + 1;
               const isCurrent = statusStep === idx + 1;
               return (
-                <div key={idx} className={`flex items-center gap-3 p-2 rounded text-xs transition-colors font-mono ${
-                  isCurrent ? 'bg-blue-600/30 text-white font-bold border border-blue-500/40' :
-                  isDone ? 'text-emerald-400' : 'text-slate-500'
+                <div key={idx} className={`flex items-center gap-3 p-2.5 rounded-xl text-xs transition-colors ${
+                  isCurrent ? 'bg-[#ede9fe] text-[#6355d8] font-bold border border-purple-200/80' :
+                  isDone ? 'text-emerald-700 bg-emerald-50/70 border border-emerald-200/60 font-semibold' : 'text-slate-400'
                 }`}>
                   {isDone ? (
-                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   ) : isCurrent ? (
-                    <Loader2 className="w-4 h-4 text-blue-400 animate-spin shrink-0" />
+                    <Loader2 className="w-4 h-4 text-[#6355d8] animate-spin shrink-0" />
                   ) : (
-                    <div className="w-4 h-4 rounded-full border border-slate-700 shrink-0"></div>
+                    <div className="w-4 h-4 rounded-full border border-slate-300 shrink-0"></div>
                   )}
                   <span>{stepText}</span>
                 </div>
@@ -335,12 +335,12 @@ This Agreement shall be governed by the laws of the State of California, United 
 
       {/* Extracted Text Preview */}
       {textPreview && (
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-2">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
           <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-blue-600" />
+            <FileText className="w-4 h-4 text-[#6355d8]" />
             <span>Extracted Document Text Preview</span>
           </h3>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono text-slate-700 max-h-40 overflow-y-auto whitespace-pre-wrap">
+          <div className="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70 text-xs text-slate-700 max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed">
             {textPreview}
           </div>
         </div>

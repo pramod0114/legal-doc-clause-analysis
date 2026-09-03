@@ -66,14 +66,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
 
   if (loading && !stats) {
     return (
-      <div className="flex items-center justify-center py-20 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-        <span className="text-xs font-mono">INITIALIZING LEGAL-BERT ANALYTICS ENGINE...</span>
+      <div className="flex items-center justify-center py-20 text-slate-500 gap-2 text-xs font-semibold">
+        <Loader2 className="w-5 h-5 animate-spin text-[#6355d8]" />
+        <span>Initializing Legal-BERT analytics engine...</span>
       </div>
     );
   }
 
-  const COLORS = ['#ef4444', '#f59e0b', '#10b981'];
+  const COLORS = ['#f43f5e', '#f59e0b', '#10b981'];
   const pieData = stats ? [
     { name: 'Red (High Risk)', value: stats.reviewFlags.red },
     { name: 'Yellow (Review)', value: stats.reviewFlags.yellow },
@@ -83,14 +83,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
   return (
     <div className="space-y-6">
       {/* Top Banner & Control Panel */}
-      <div className="bg-slate-900 border border-slate-800 text-white p-6 rounded-xl shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200/80 p-6 sm:p-7 rounded-2xl shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-blue-400 uppercase tracking-widest mb-1">
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-            <span>CONTROL PANEL • LEGAL-BERT ANALYSIS HUB</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ede9fe] text-[#6355d8] text-xs font-semibold mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#6355d8]" />
+            <span>Control Panel • Legal-BERT Analysis Hub</span>
           </div>
-          <h1 className="text-xl font-extrabold tracking-tight">Contract Intelligence Analytics</h1>
-          <p className="text-xs text-slate-300 mt-1 max-w-xl">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Contract Intelligence Analytics</h1>
+          <p className="text-xs text-slate-500 mt-1 max-w-xl leading-relaxed">
             Real-time analytics across contract corpus, 20-class Legal-BERT clause classification, risk flags, and semantic delta tracking.
           </p>
         </div>
@@ -99,17 +99,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
           <button
             onClick={handleLoadSamples}
             disabled={loadingSamples}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-xs font-bold tracking-wide flex items-center gap-2 shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+            className="bg-[#6355d8] hover:bg-[#5244ca] text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
           >
             {loadingSamples ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
-            <span>LOAD DEMO CONTRACT SUITE</span>
+            <span>Load Demo Contract Suite</span>
           </button>
 
           <button
             onClick={() => setActiveTab('upload')}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-4 py-2 rounded-md text-xs font-bold tracking-wide flex items-center gap-2 transition-all cursor-pointer"
+            className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/80 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <span>NEW UPLOAD</span>
+            <span>New Upload</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -117,49 +117,59 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
 
       {/* Metric Data Grid Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">TOTAL DOCUMENTS</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500 block mb-1">Total Documents</span>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-slate-900">{stats?.totalDocuments || 0}</span>
-            <FileText className="w-4 h-4 text-blue-600" />
+            <span className="text-2xl font-bold text-slate-900">{stats?.totalDocuments || 0}</span>
+            <div className="w-8 h-8 rounded-xl bg-[#ede9fe] text-[#6355d8] flex items-center justify-center">
+              <FileText className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-[10px] text-slate-500 mt-2 font-mono">{stats?.analyzedDocuments || 0} Fully Analyzed</p>
+          <p className="text-[11px] text-slate-400 mt-2 font-medium">{stats?.analyzedDocuments || 0} Fully Analyzed</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">CLAUSES CLASSIFIED</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500 block mb-1">Clauses Classified</span>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-slate-900">{stats?.totalClauses || 0}</span>
-            <Layers className="w-4 h-4 text-emerald-600" />
+            <span className="text-2xl font-bold text-[#6355d8]">{stats?.totalClauses || 0}</span>
+            <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#6355d8] flex items-center justify-center">
+              <Layers className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-[10px] text-emerald-600 mt-2 font-mono font-bold">20 BERT Categories</p>
+          <p className="text-[11px] text-[#6355d8] mt-2 font-semibold">20 BERT Categories</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">HIGH RISK FLAGS</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500 block mb-1">High Risk Flags</span>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-red-600">{stats?.reviewFlags.red || 0}</span>
-            <AlertTriangle className="w-4 h-4 text-red-500" />
+            <span className="text-2xl font-bold text-rose-600">{stats?.reviewFlags.red || 0}</span>
+            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-[10px] text-slate-500 mt-2 font-mono">{stats?.reviewFlags.yellow || 0} Review Warnings</p>
+          <p className="text-[11px] text-slate-400 mt-2 font-medium">{stats?.reviewFlags.yellow || 0} Review Warnings</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">COMPARISONS RUN</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500 block mb-1">Comparisons Run</span>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-slate-900">{stats?.totalComparisons || 0}</span>
-            <GitCompare className="w-4 h-4 text-blue-600" />
+            <span className="text-2xl font-bold text-slate-900">{stats?.totalComparisons || 0}</span>
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <GitCompare className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-[10px] text-slate-500 mt-2 font-mono">Sentence-BERT Diffed</p>
+          <p className="text-[11px] text-slate-400 mt-2 font-medium">Sentence-BERT Diffed</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs col-span-2 lg:col-span-1">
-          <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">SYSTEM ACCOUNTS</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 lg:col-span-1">
+          <span className="text-xs font-medium text-slate-500 block mb-1">System Accounts</span>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-slate-900">{stats?.totalUsers || 0}</span>
-            <Users className="w-4 h-4 text-slate-600" />
+            <span className="text-2xl font-bold text-slate-900">{stats?.totalUsers || 0}</span>
+            <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-[10px] text-slate-500 mt-2 font-mono">Role Auth Enabled</p>
+          <p className="text-[11px] text-slate-400 mt-2 font-medium">Role Auth Enabled</p>
         </div>
       </div>
 
@@ -167,13 +177,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
       <div className="grid lg:grid-cols-3 gap-5">
         
         {/* Clause Distribution Bar Chart */}
-        <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">DISTRIBUTION BREAKDOWN</span>
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="w-2 h-2 rounded-full bg-[#6355d8]" />
+                <span className="text-xs font-semibold text-slate-500">Distribution Breakdown</span>
+              </div>
               <h2 className="text-sm font-bold text-slate-900">Legal Clause Taxonomy Distribution</h2>
             </div>
-            <span className="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono font-bold text-slate-700">
+            <span className="px-3 py-1 bg-[#ede9fe] border border-purple-200/80 rounded-full text-xs font-semibold text-[#6355d8]">
               Top Categories
             </span>
           </div>
@@ -183,23 +196,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.categoryDistribution} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                   <XAxis dataKey="category" tick={{ fontSize: 10, fill: '#64748b' }} interval={0} angle={-30} textAnchor="end" />
-                  <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
-                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#fff', fontSize: '11px', borderRadius: '6px' }} />
-                  <Bar dataKey="count" fill="#2563eb" radius={[3, 3, 0, 0]} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#1e1b4b', color: '#fff', fontSize: '11px', borderRadius: '12px', border: 'none' }} />
+                  <Bar dataKey="count" fill="#6355d8" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400 font-mono">
-                NO CONTRACT DATA YET. CLICK "LOAD DEMO CONTRACT SUITE".
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                No contract data yet. Click "Load Demo Contract Suite".
               </div>
             )}
           </div>
         </div>
 
         {/* Risk Flags Donut Chart */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-          <div className="border-b border-slate-200 pb-3">
-            <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">RISK EVALUATION</span>
+        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+          <div className="border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span className="text-xs font-semibold text-slate-500">Risk Evaluation</span>
+            </div>
             <h2 className="text-sm font-bold text-slate-900">AI Review Flags Summary</h2>
           </div>
 
@@ -220,31 +236,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', color: '#fff', fontSize: '11px', borderRadius: '6px' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#1e1b4b', color: '#fff', fontSize: '11px', borderRadius: '12px', border: 'none' }} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="text-xs text-slate-400 font-mono text-center">NO RISK FLAGS LOGGED YET.</div>
+              <div className="text-xs text-slate-400 text-center">No risk flags logged yet.</div>
             )}
           </div>
 
-          <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs font-mono">
+          <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+              <span className="flex items-center gap-2 text-slate-600 font-medium">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                 Red (High Risk)
               </span>
               <span className="font-bold text-slate-900">{stats?.reviewFlags.red || 0}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <span className="flex items-center gap-2 text-slate-600 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                 Yellow (Review Warning)
               </span>
               <span className="font-bold text-slate-900">{stats?.reviewFlags.yellow || 0}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <span className="flex items-center gap-2 text-slate-600 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 Green (Standard Clause)
               </span>
@@ -256,15 +272,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
       </div>
 
       {/* Recent Activity Data Grid Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs space-y-0">
-        <div className="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs space-y-0">
+        <div className="bg-slate-50/70 px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">AUDIT LOG TRAIL</span>
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="w-2 h-2 rounded-full bg-[#6355d8]" />
+              <span className="text-xs font-semibold text-slate-500">Audit Log Trail</span>
+            </div>
             <h2 className="text-sm font-bold text-slate-900">Recent Platform Operations</h2>
           </div>
           <button
             onClick={() => setActiveTab('history')}
-            className="text-xs text-blue-600 hover:text-blue-700 font-bold"
+            className="text-xs text-[#6355d8] hover:text-[#5244ca] font-semibold cursor-pointer"
           >
             Full Vault History →
           </button>
@@ -272,30 +291,30 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 uppercase font-bold text-[10px] border-b border-slate-200 tracking-wider">
+            <thead className="bg-slate-50/70 text-slate-600 font-semibold text-[11px] border-b border-slate-200/80">
               <tr>
-                <th className="p-3 pl-5">Action</th>
-                <th className="p-3">Details</th>
-                <th className="p-3">User</th>
-                <th className="p-3 text-right pr-5">Timestamp</th>
+                <th className="p-3.5 pl-5">Action</th>
+                <th className="p-3.5">Details</th>
+                <th className="p-3.5">User</th>
+                <th className="p-3.5 text-right pr-5">Timestamp</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {stats?.recentActivity && stats.recentActivity.length > 0 ? (
                 stats.recentActivity.map((act, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="p-3 pl-5 font-mono text-[11px] font-bold text-blue-600">{act.action}</td>
-                    <td className="p-3 font-medium text-slate-900 max-w-md truncate">{act.details}</td>
-                    <td className="p-3 text-slate-600 font-mono text-[11px]">{act.userName}</td>
-                    <td className="p-3 text-right pr-5 text-slate-500 text-[11px] font-mono">
+                  <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="p-3.5 pl-5 text-xs font-semibold text-[#6355d8]">{act.action}</td>
+                    <td className="p-3.5 font-medium text-slate-900 max-w-md truncate">{act.details}</td>
+                    <td className="p-3.5 text-slate-600 text-xs">{act.userName}</td>
+                    <td className="p-3.5 text-right pr-5 text-slate-500 text-xs">
                       {new Date(act.createdAt).toLocaleString()}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="p-4 text-center text-slate-400 font-mono">
-                    NO ACTIVITY LOGGED YET.
+                  <td colSpan={4} className="p-6 text-center text-slate-400 text-xs">
+                    No activity logged yet.
                   </td>
                 </tr>
               )}
@@ -311,9 +330,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
           <span className="text-slate-300">•</span>
           <span>Deep Learning Contract Intelligence</span>
         </div>
-        <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-md text-slate-700 font-mono text-[11px]">
+        <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 px-3.5 py-1.5 rounded-xl text-slate-700 text-xs font-medium">
           <span>Developed & Maintained by</span>
-          <span className="font-bold text-blue-700">Pramod Mahajan</span>
+          <span className="font-semibold text-[#6355d8]">Pramod Mahajan</span>
         </div>
       </div>
     </div>

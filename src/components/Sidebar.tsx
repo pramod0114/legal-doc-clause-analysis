@@ -1,15 +1,15 @@
 import React from 'react';
 import {
-  LayoutDashboard,
-  UploadCloud,
+  Home,
   FileText,
   GitCompare,
-  Search,
   History,
-  FileDown,
-  Shield,
-  Activity,
-  Layers
+  FileBarChart,
+  Settings,
+  HelpCircle,
+  Plus,
+  BrainCircuit,
+  Cpu
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,76 +22,100 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, selectedDocId }) => {
   const { user } = useAuth();
 
-  const navItems = [
-    { id: 'dashboard', label: 'Analysis Hub', icon: LayoutDashboard },
-    { id: 'upload', label: 'Upload Document', icon: UploadCloud },
-    { id: 'analysis', label: 'Contract Analysis', icon: FileText, badge: selectedDocId ? 'Active' : undefined },
-    { id: 'comparison', label: 'Comparison Engine', icon: GitCompare },
-    { id: 'search', label: 'In-Depth Search', icon: Search },
-    { id: 'history', label: 'Document Vault', icon: History },
-    { id: 'reports', label: 'Export Reports', icon: FileDown },
+  const mainNavItems = [
+    { id: 'overview', targetTab: 'analysis', label: 'Overview', icon: Home },
+    { id: 'analysis', targetTab: 'analysis', label: 'Clause Analysis', icon: FileText },
+    { id: 'comparison', targetTab: 'comparison', label: 'Compare Contracts', icon: GitCompare },
+    { id: 'history', targetTab: 'history', label: 'Document History', icon: History },
+    { id: 'reports', targetTab: 'reports', label: 'Reports', icon: FileBarChart },
   ];
 
-  if (user?.role === 'ADMIN') {
-    navItems.push(
-      { id: 'admin', label: 'Model Governance', icon: Shield },
-      { id: 'model-performance', label: 'Model Metrics', icon: Activity }
-    );
-  }
+  const secondaryNavItems = [
+    { id: 'settings', targetTab: 'admin', label: 'Settings', icon: Settings },
+    { id: 'help', targetTab: 'model-performance', label: 'Help & Support', icon: HelpCircle },
+  ];
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-300 border-r border-slate-800 flex flex-col justify-between shrink-0 py-4">
+    <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 p-4 min-h-[calc(100vh-4rem)]">
       <div className="space-y-6">
-        <div>
-          <div className="px-4 mb-3 text-[10px] uppercase tracking-widest text-slate-500 font-bold">
-            Main Menu
-          </div>
-          <nav className="space-y-0.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-5 py-2.5 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-slate-800 text-blue-400 border-r-4 border-blue-500 font-bold'
-                      : 'hover:bg-slate-800/80 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.badge && (
-                    <span className="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-mono font-bold">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        {/* Top Primary Action: Upload Document */}
+        <button
+          onClick={() => setActiveTab('upload')}
+          className="w-full bg-[#6355d8] hover:bg-[#5244ca] text-white font-medium text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <span>Upload Document</span>
+        </button>
 
-        {/* Categories Quick Reference Box */}
-        <div className="mx-4 bg-slate-950/60 rounded-lg p-3 border border-slate-800 text-xs space-y-1.5">
-          <div className="flex items-center gap-2 text-slate-300 font-bold text-[11px]">
-            <Layers className="w-3.5 h-3.5 text-blue-400" />
-            <span>Legal-BERT Classifier</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-relaxed">
-            20 standard categories: Payment, Termination, Indemnity, IP, Liability, Governing Law, Penalty, Force Majeure.
-          </p>
+        {/* Primary Navigation Menu */}
+        <nav className="space-y-1">
+          {mainNavItems.map((item) => {
+            const Icon = item.icon;
+            // Overview is active if analysis is active and we want overview highlighted, or if activeTab matches
+            const isActive = 
+              (item.id === 'overview' && (activeTab === 'analysis' || activeTab === 'overview')) ||
+              (item.id === 'analysis' && activeTab === 'analysis-clauses') ||
+              (item.id === activeTab);
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.targetTab)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#f5f3ff] text-[#6355d8] font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#6355d8]' : 'text-slate-500'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Divider & Secondary Navigation Menu */}
+        <div className="pt-2 space-y-1 border-t border-slate-100">
+          {secondaryNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.targetTab;
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.targetTab)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#f5f3ff] text-[#6355d8] font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#6355d8]' : 'text-slate-500'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Footer Disclaimer */}
-      <div className="px-4 pt-4 border-t border-slate-800/80 bg-slate-950/50">
-        <p className="text-[10px] leading-relaxed text-slate-500 font-mono">
-          DISCLAIMER: AI-assisted analysis. Not a replacement for legal counsel.
-        </p>
+      {/* Bottom AI Engine Card (matching screenshot) */}
+      <div className="bg-[#f5f3ff] border border-[#ede9fe] rounded-2xl p-3.5 flex items-center justify-between shadow-2xs mt-6">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>AI Engine</span>
+          </div>
+          <div className="font-bold text-slate-900 text-sm">
+            Legal-BERT
+          </div>
+          <div className="text-[11px] text-slate-500">
+            Active
+          </div>
+        </div>
+
+        <div className="w-10 h-10 rounded-xl bg-[#ede9fe] flex items-center justify-center text-[#6355d8] shadow-2xs">
+          <BrainCircuit className="w-5 h-5" />
+        </div>
       </div>
     </aside>
   );

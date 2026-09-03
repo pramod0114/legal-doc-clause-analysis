@@ -268,20 +268,23 @@ export const ReportsPage: React.FC<{ documentId: string | null }> = ({ documentI
       )}
 
       {/* Top Header Controls */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
-          <span className="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-wider block mb-1">AUDIT EXPORT HUB</span>
-          <h1 className="text-xl font-bold text-slate-900">Legal Document Analysis Audit Report</h1>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2 h-2 rounded-full bg-[#6355d8]" />
+            <span className="text-xs font-semibold text-slate-500">Audit Export</span>
+          </div>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Legal Document Analysis Audit Report</h1>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
             Generate printable or PDF-exportable legal audit reports containing Legal-BERT metrics and clause flags.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <select
             value={selectedDocId}
             onChange={(e) => setSelectedDocId(e.target.value)}
-            className="p-2 bg-slate-50 border border-slate-300 rounded text-xs font-semibold font-mono text-slate-800"
+            className="px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-800 shadow-2xs cursor-pointer focus:outline-hidden focus:border-[#6355d8]"
           >
             {documents.map((d) => (
               <option key={d.id} value={d.id}>{d.filename}</option>
@@ -290,155 +293,170 @@ export const ReportsPage: React.FC<{ documentId: string | null }> = ({ documentI
 
           <button
             onClick={handlePrint}
-            title="Trigger Print dialog & Download PDF/HTML report"
-            className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Trigger Print dialog & Download PDF"
+            className="bg-[#6355d8] hover:bg-[#5244ca] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Printer className="w-4 h-4" />
-            <span>PRINT / SAVE PDF</span>
+            <span>Print / Save PDF</span>
           </button>
 
           <button
             onClick={handleDownloadHtml}
             title="Download formatted HTML audit report file"
-            className="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="bg-white border border-[#6355d8]/40 text-[#6355d8] hover:bg-purple-50 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <FileDown className="w-4 h-4" />
-            <span>HTML REPORT</span>
+            <span>HTML Report</span>
           </button>
 
           <button
             onClick={handleDownloadTxt}
             title="Download plain text audit report file"
-            className="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors font-mono"
+            className="bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <FileDown className="w-4 h-4 text-slate-600" />
-            <span>TXT REPORT</span>
+            <FileDown className="w-4 h-4 text-slate-500" />
+            <span>TXT Report</span>
           </button>
         </div>
       </div>
 
       {/* Printable Report Document Container */}
-      <div id="printable-report" className="bg-white p-8 sm:p-12 rounded-xl border border-slate-200 shadow-sm space-y-6 text-slate-900 font-sans">
+      <div id="printable-report" className="bg-white p-8 sm:p-10 rounded-2xl border border-slate-200/80 shadow-2xs space-y-6 text-slate-900 font-sans">
         
         {/* Report Header */}
-        <div className="border-b-2 border-slate-900 pb-6 flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 text-white rounded flex items-center justify-center font-bold text-lg shadow-2xs">
-              L
+        <div className="border-b border-slate-200/80 pb-6 flex items-start justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 bg-[#ede9fe] text-[#6355d8] rounded-2xl flex items-center justify-center font-bold text-lg shadow-2xs border border-purple-100">
+              <Scale className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div>
-              <h2 className="text-xl font-black tracking-tight text-slate-900 uppercase">LexiClause AI Pro Audit Report</h2>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider font-mono">Automated Legal-BERT Clause Classification Audit</p>
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">LexiClause AI Audit Report</h2>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">Automated Legal-BERT Clause Classification Audit</p>
             </div>
           </div>
 
-          <div className="text-right text-xs text-slate-600 font-mono">
-            <p><strong>REPORT DATE:</strong> {new Date().toLocaleDateString()}</p>
-            <p><strong>DOCUMENT ID:</strong> {doc?.id || 'N/A'}</p>
+          <div className="text-right text-xs text-slate-500 font-medium">
+            <p><span className="text-slate-400">Report Date:</span> <strong className="text-slate-700">{new Date().toLocaleDateString()}</strong></p>
+            <p className="mt-0.5"><span className="text-slate-400">Document ID:</span> <span className="font-mono text-slate-700">{doc?.id || 'sample-msa'}</span></p>
           </div>
         </div>
 
-        {/* Mandatory Disclaimer Box */}
-        <div className="bg-amber-50 border border-amber-300 p-3 rounded-lg text-[11px] text-amber-950 leading-relaxed flex items-center gap-2">
+        {/* Disclaimer Box */}
+        <div className="bg-amber-50/70 border border-amber-200/80 p-3.5 rounded-xl text-xs text-amber-900 leading-relaxed flex items-center gap-2.5">
           <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
-            <strong>LEGAL DISCLAIMER:</strong> This report is generated automatically using deep learning neural models for research and decision support. It does NOT constitute formal attorney representation or binding legal counsel.
+            <strong className="font-bold">Legal Disclaimer:</strong> This report is generated automatically using deep learning neural models for research and decision support. It does not constitute formal attorney representation or binding legal counsel.
           </span>
         </div>
 
         {/* Contract Overview Meta */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50/70 rounded-xl border border-slate-200/70 text-xs">
           <div>
-            <span className="text-[10px] text-slate-500 font-mono font-bold uppercase block">AGREEMENT FILE:</span>
-            <span className="font-bold text-slate-900 truncate block">{doc?.filename}</span>
+            <span className="text-[11px] text-slate-500 font-medium block">Agreement File</span>
+            <span className="font-bold text-slate-900 truncate block mt-0.5">{doc?.filename || 'Sample_Master_Services_Agreement.pdf'}</span>
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-500 font-mono font-bold uppercase block">EXTRACTED CLAUSES:</span>
-            <span className="font-bold text-slate-900">{clauses.length} Clauses</span>
+            <span className="text-[11px] text-slate-500 font-medium block">Extracted Clauses</span>
+            <span className="font-bold text-slate-900 block mt-0.5">{clauses.length} Clauses</span>
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-500 font-mono font-bold uppercase block">OVERALL RISK LEVEL:</span>
-            <span className="font-bold text-blue-700 uppercase font-mono">{summary?.overallRisk || 'LOW'} RISK</span>
+            <span className="text-[11px] text-slate-500 font-medium block">Overall Risk Level</span>
+            <span className={`font-bold uppercase mt-0.5 inline-block ${
+              summary?.overallRisk === 'HIGH' ? 'text-rose-600' :
+              summary?.overallRisk === 'MEDIUM' ? 'text-amber-600' : 'text-emerald-600'
+            }`}>
+              {summary?.overallRisk || 'LOW'} Risk
+            </span>
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-500 font-mono font-bold uppercase block">NLP MODEL:</span>
-            <span className="font-bold text-slate-900 font-mono">Legal-BERT 1.2</span>
+            <span className="text-[11px] text-slate-500 font-medium block">NLP Model</span>
+            <span className="font-bold text-slate-900 block mt-0.5">Legal-BERT 1.2</span>
           </div>
         </div>
 
         {/* Summary Breakdown */}
         {summary && (
           <div className="space-y-3">
-            <span className="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-wider block">KEY CONTRACTUAL OBLIGATIONS</span>
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wide block">Key Contractual Obligations</span>
             
             <div className="grid sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-900 text-[11px] font-mono block">PAYMENT TERMS:</span>
-                <p className="text-slate-700 mt-1 leading-relaxed">{summary.paymentTerms}</p>
+              <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-bold text-slate-900 text-xs block mb-1">Payment Terms</span>
+                <p className="text-slate-600 leading-relaxed">{summary.paymentTerms}</p>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-900 text-[11px] font-mono block">TERMINATION TERMS:</span>
-                <p className="text-slate-700 mt-1 leading-relaxed">{summary.terminationTerms}</p>
+              <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-bold text-slate-900 text-xs block mb-1">Termination Terms</span>
+                <p className="text-slate-600 leading-relaxed">{summary.terminationTerms}</p>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-900 text-[11px] font-mono block">CONFIDENTIALITY:</span>
-                <p className="text-slate-700 mt-1 leading-relaxed">{summary.confidentialityTerms}</p>
+              <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-bold text-slate-900 text-xs block mb-1">Confidentiality</span>
+                <p className="text-slate-600 leading-relaxed">{summary.confidentialityTerms}</p>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-900 text-[11px] font-mono block">GOVERNING LAW:</span>
-                <p className="text-slate-700 mt-1 leading-relaxed">{summary.governingLaw}</p>
+              <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                <span className="font-bold text-slate-900 text-xs block mb-1">Governing Law</span>
+                <p className="text-slate-600 leading-relaxed">{summary.governingLaw}</p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Detailed Clauses Table */}
-        <div className="space-y-3">
-          <span className="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-wider block">CLASSIFIED CLAUSES BREAKDOWN</span>
+        {/* Clause Classification Table */}
+        <div className="space-y-3 pt-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wide">Classified Clauses Audit</span>
+            <span className="text-xs text-slate-500 font-medium">{clauses.length} items logged</span>
+          </div>
 
-          <table className="w-full text-left text-xs border border-slate-200 rounded-lg overflow-hidden">
-            <thead className="bg-slate-100 text-slate-600 font-mono text-[10px] uppercase font-bold border-b border-slate-200">
-              <tr>
-                <th className="p-2.5">#</th>
-                <th className="p-2.5">Category</th>
-                <th className="p-2.5">Confidence</th>
-                <th className="p-2.5">Risk Flag</th>
-                <th className="p-2.5">Clause Text</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-800">
-              {clauses.map((c) => (
-                <tr key={c.id}>
-                  <td className="p-2.5 font-bold font-mono">{c.clause_number}</td>
-                  <td className="p-2.5 font-bold text-blue-700 font-mono">{c.category}</td>
-                  <td className="p-2.5 font-mono">{Math.round(c.confidence * 100)}%</td>
-                  <td className="p-2.5 font-bold">
-                    <span className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
-                      c.review_level === 'RED' ? 'bg-red-50 text-red-700 border-red-200' :
-                      c.review_level === 'YELLOW' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    }`}>
-                      {c.review_level}
-                    </span>
-                  </td>
-                  <td className="p-2.5 text-slate-800 text-[11px] leading-relaxed max-w-sm">{c.clause_text}</td>
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 font-semibold text-[11px] border-b border-slate-200/80">
+                <tr>
+                  <th className="p-3">#</th>
+                  <th className="p-3">Category</th>
+                  <th className="p-3">Confidence</th>
+                  <th className="p-3">Risk Flag</th>
+                  <th className="p-3">Clause Text</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {clauses.map((c, i) => {
+                  const cNum = c.clause_number || (c as any).clauseNumber || (i + 1);
+                  const revLevel = c.review_level || (c as any).reviewLevel || 'LOW';
+                  return (
+                    <tr key={c.id || i} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="p-3 font-semibold text-slate-500">{cNum}</td>
+                      <td className="p-3 font-bold text-[#6355d8] whitespace-nowrap">{c.category}</td>
+                      <td className="p-3 text-slate-600 whitespace-nowrap">{Math.round((c.confidence || 0.85) * 100)}%</td>
+                      <td className="p-3 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-md font-semibold text-[10px] ${
+                          revLevel === 'HIGH' || revLevel === 'RED' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                          revLevel === 'MEDIUM' || revLevel === 'YELLOW' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
+                          'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        }`}>
+                          {revLevel}
+                        </span>
+                      </td>
+                      <td className="p-3 text-slate-700 leading-relaxed min-w-[300px]">
+                        {c.clause_text || (c as any).clauseText}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        {/* Footer */}
-        <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-500 font-mono space-y-1">
-          <p className="font-bold text-slate-700 uppercase">LexiClause AI Pro Deep Learning Legal System</p>
-          <p>Generated for evaluation under MCA Dissertation Project Framework.</p>
+        {/* Footer Signature Block */}
+        <div className="pt-6 border-t border-slate-200/80 text-center text-xs text-slate-400">
+          <p>Generated by LexiClause AI • Legal-BERT Deep Learning Audit Pipeline</p>
         </div>
-
       </div>
     </div>
   );

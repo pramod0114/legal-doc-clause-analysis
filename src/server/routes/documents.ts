@@ -52,7 +52,7 @@ function authenticateToken(req: any, res: any, next: any) {
 }
 
 // 1. Upload Document
-router.post('/upload', authenticateToken, upload.single('file'), async (req: any, res: any) => {
+router.post('/upload', authenticateToken, upload.single('file') as any, async (req: any, res: any) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded.' });

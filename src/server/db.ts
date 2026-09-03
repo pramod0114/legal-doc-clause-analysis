@@ -214,4 +214,135 @@ function initSchema(db: Database) {
       ['user-1', 'Legal Counsel User', 'user@lexiclause.ai', userPasswordHash, 'USER', 'ACTIVE', now, now]
     );
   }
+
+  // Seed default sample-msa if not present
+  const docMsaResult = db.exec(`SELECT id FROM documents WHERE id = 'sample-msa'`);
+  if (docMsaResult.length === 0 || docMsaResult[0].values.length === 0) {
+    const now = '2025-05-12T10:00:00.000Z';
+    const msaText = `MASTER SERVICES AGREEMENT (MSA)
+
+This Master Services Agreement ("Agreement") is entered into as of January 15, 2026 ("Effective Date"), by and between AlphaTech Solutions LLC, a Delaware corporation ("Provider"), and Nexus Global Inc., a California corporation ("Client").
+
+1. SERVICES AND DELIVERABLES
+Provider agrees to perform professional cloud engineering, software consulting, and infrastructure optimization services ("Services") as specified in executed Statements of Work ("SOW").
+
+2. PAYMENT TERMS AND INVOICING
+Client shall pay all undisputed invoices within thirty (30) days from the invoice date. Late payments shall accrue interest at the rate of 1.5% per month or the maximum rate permitted by applicable law. Client shall reimburse Provider for all reasonable out-of-pocket travel expenses incurred in connection with the Services.
+
+3. CONFIDENTIALITY OBLIGATIONS
+Each party ("Receiving Party") agrees to protect all confidential or proprietary technical, financial, and business information disclosed by the other party ("Disclosing Party") with the same degree of care used for its own confidential materials, but not less than reasonable care.
+
+4. TERM AND TERMINATION
+This Agreement shall commence on the Effective Date and shall continue for a period of twelve (12) months unless earlier terminated in accordance with this Section. Either party may terminate this Agreement without cause by providing sixty (60) days prior written notice to the other party. Upon termination, both parties shall return or destroy all confidential information in their possession.
+
+5. PAYMENT TERMS
+Client shall pay Provider the fees as set forth in Exhibit A. All payments shall be due within thirty (30) days from the date of invoice. Late payments may incur a fee of 1.5% per month.
+
+6. CONFIDENTIALITY
+Both parties agree to keep confidential all proprietary information disclosed during the term of this Agreement.
+
+7. INDEMNIFICATION AND LIABILITY CAP
+Provider's aggregate cumulative liability under this Agreement shall not exceed the total fees paid by Client in the preceding 12 months.`;
+
+    db.run(
+      `INSERT INTO documents (id, user_id, filename, file_type, file_size, file_path, document_type, status, raw_text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ['sample-msa', 'admin-1', 'Sample_Master_Services_Agreement.pdf', 'PDF', 14280, './uploads/Sample_Master_Services_Agreement.pdf', 'Master Services Agreement', 'ANALYZED', msaText, now]
+    );
+
+    // 7 Clauses matching the screenshot
+    const clausesToSeed = [
+      {
+        id: 'cls-sample-msa-1',
+        number: 1,
+        title: '1. SERVICES AND DELIVERABLES',
+        category: 'Other',
+        conf: 0.92,
+        level: 'GREEN',
+        reason: 'Standard scope description of professional services.',
+        text: 'Provider agrees to perform professional cloud engineering, software consulting, and infrastructure optimization services ("Services") as specified in executed Statements of Work ("SOW").'
+      },
+      {
+        id: 'cls-sample-msa-2',
+        number: 2,
+        title: '2. PAYMENT TERMS AND INVOICING',
+        category: 'Payment',
+        conf: 0.95,
+        level: 'YELLOW',
+        reason: 'Late payment fee of 1.5% per month is mentioned.',
+        text: 'Client shall pay all undisputed invoices within thirty (30) days from the invoice date. Late payments shall accrue interest at the rate of 1.5% per month or the maximum rate permitted by applicable law.'
+      },
+      {
+        id: 'cls-sample-msa-3',
+        number: 3,
+        title: '3. CONFIDENTIALITY OBLIGATIONS',
+        category: 'Confidentiality',
+        conf: 0.96,
+        level: 'GREEN',
+        reason: 'Mutual standard confidentiality protections.',
+        text: 'Each party ("Receiving Party") agrees to protect all confidential or proprietary technical, financial, and business information disclosed by the other party ("Disclosing Party") with the same degree of care used for its own confidential materials.'
+      },
+      {
+        id: 'cls-sample-msa-4',
+        number: 4,
+        title: '4. TERM AND TERMINATION',
+        category: 'Termination',
+        conf: 0.98,
+        level: 'RED',
+        reason: '60-day termination without cause may have business impact.',
+        text: 'This Agreement shall commence on the Effective Date and shall continue for a period of twelve (12) months unless earlier terminated in accordance with this Section. Either party may terminate this Agreement without cause by providing sixty (60) days prior written notice to the other party. Upon termination, both parties shall return or destroy all confidential information in their possession.'
+      },
+      {
+        id: 'cls-sample-msa-5',
+        number: 5,
+        title: '5. PAYMENT TERMS',
+        category: 'Payment',
+        conf: 0.97,
+        level: 'YELLOW',
+        reason: 'Late payment fee of 1.5% per month is mentioned.',
+        text: 'Client shall pay Provider the fees as set forth in Exhibit A. All payments shall be due within thirty (30) days from the date of invoice. Late payments may incur a fee of 1.5% per month.'
+      },
+      {
+        id: 'cls-sample-msa-6',
+        number: 6,
+        title: '6. CONFIDENTIALITY',
+        category: 'Other',
+        conf: 0.94,
+        level: 'GREEN',
+        reason: 'Standard non-disclosure obligations during agreement term.',
+        text: 'Both parties agree to keep confidential all proprietary information disclosed during the term of this Agreement.'
+      },
+      {
+        id: 'cls-sample-msa-7',
+        number: 7,
+        title: '7. INDEMNIFICATION AND LIABILITY CAP',
+        category: 'Liability',
+        conf: 0.96,
+        level: 'YELLOW',
+        reason: 'Contains unilateral liability cap tied to fees.',
+        text: "Provider's aggregate cumulative liability under this Agreement shall not exceed the total fees paid by Client to Provider in the twelve (12) months preceding the claim."
+      }
+    ];
+
+    for (const c of clausesToSeed) {
+      db.run(
+        `INSERT INTO clauses (id, document_id, clause_number, clause_title, clause_text, category, confidence, review_level, review_reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [c.id, 'sample-msa', c.number, c.title, c.text, c.category, c.conf, c.level, c.reason, now]
+      );
+    }
+
+    const fieldsToSeed = [
+      { name: 'Contract Duration', value: '12 Months' },
+      { name: 'Notice Period', value: '60 Days' },
+      { name: 'Payment Terms', value: '30 Days' },
+      { name: 'Governing Law', value: 'Delaware' },
+      { name: 'Late Fee Interest', value: '1.5% per month' }
+    ];
+
+    for (const f of fieldsToSeed) {
+      db.run(
+        `INSERT INTO extracted_information (id, document_id, clause_id, field_name, field_value) VALUES (?, ?, ?, ?, ?)`,
+        ['inf-' + Math.random(), 'sample-msa', 'cls-sample-msa-4', f.name, f.value]
+      );
+    }
+  }
 }
