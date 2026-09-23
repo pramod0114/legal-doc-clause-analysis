@@ -51,11 +51,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, selec
         <nav className="space-y-1">
           {mainNavItems.map((item) => {
             const Icon = item.icon;
-            // Overview is active if analysis is active and we want overview highlighted, or if activeTab matches
-            const isActive = 
-              (item.id === 'overview' && (activeTab === 'analysis' || activeTab === 'overview')) ||
-              (item.id === 'analysis' && activeTab === 'analysis-clauses') ||
-              (item.id === activeTab);
+            // Each nav item is only active when activeTab strictly matches its targetTab
+            const isActive = activeTab === item.targetTab;
 
             return (
               <button

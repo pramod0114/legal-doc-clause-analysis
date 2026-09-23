@@ -17,7 +17,14 @@ import {
   X,
   FileDown,
   Upload,
-  Plus
+  Plus,
+  AlertTriangle,
+  Copy,
+  ExternalLink,
+  ShieldAlert,
+  CheckCircle2,
+  Eye,
+  FileCheck
 } from 'lucide-react';
 import { fetchDocumentDetailsApi, analyzeDocumentApi } from '../services/api';
 import { DocumentItem, ClauseItem, DocumentSummary, ExtractedField } from '../types';
@@ -39,6 +46,23 @@ interface PageSection {
     badge?: string;
     flagType?: 'RED' | 'YELLOW' | 'GREEN';
   }[];
+}
+
+interface ReviewItem {
+  id: string;
+  clauseId: string;
+  pageNumber: number;
+  title: string;
+  category: string;
+  severity: 'HIGH' | 'MEDIUM';
+  badge: string;
+  badgeColor: 'rose' | 'amber';
+  summary: string;
+  originalText: string;
+  aiExplanation: string;
+  riskFactor: string;
+  recommendedRevision: string;
+  confidence: number;
 }
 
 interface ContractPageContent {
@@ -67,9 +91,75 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeHighlightedClause, setActiveHighlightedClause] = useState<string>('cls-termination');
   const [showAllExtractedModal, setShowAllExtractedModal] = useState<boolean>(false);
+  const [selectedReviewItem, setSelectedReviewItem] = useState<ReviewItem | null>(null);
+  const [isRevisionCopied, setIsRevisionCopied] = useState<boolean>(false);
 
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const targetHighlightRef = useRef<HTMLDivElement>(null);
+
+  // Review Items specification with full Legal-BERT risk intelligence
+  const reviewItems: ReviewItem[] = [
+    {
+      id: 'rev-termination',
+      clauseId: 'cls-termination',
+      pageNumber: 4,
+      title: 'Termination Clause',
+      category: 'Termination',
+      severity: 'HIGH',
+      badge: 'High Attention',
+      badgeColor: 'rose',
+      summary: '60-day termination without cause may have business impact (Page 4).',
+      originalText:
+        'Either party may terminate this Agreement without cause by providing sixty (60) days prior written notice to the other party.',
+      aiExplanation:
+        'Legal-BERT classified this clause as an asymmetric termination risk with 96.4% confidence. A unilateral 60-day cancellation without cause allows either party to cancel without breach, exposing upfront onboarding, architecture planning, and infrastructure investment to unrecouped losses.',
+      riskFactor:
+        'High operational volatility, unamortized deployment setup expenses, sudden disruption to engineering roadmap.',
+      recommendedRevision:
+        'Either party may terminate this Agreement only for material breach upon ninety (90) days prior written notice, provided the breaching party has failed to cure such breach within thirty (30) days of receiving written notice.',
+      confidence: 96.4
+    },
+    {
+      id: 'rev-payment',
+      clauseId: 'cls-payment',
+      pageNumber: 4,
+      title: 'Payment Terms',
+      category: 'Payment',
+      severity: 'MEDIUM',
+      badge: 'Review',
+      badgeColor: 'amber',
+      summary: 'Late payment fee of 1.5% per month is mentioned (Page 4).',
+      originalText:
+        'Late payments may incur a fee of 1.5% per month or the highest statutory rate permitted by law.',
+      aiExplanation:
+        '1.5% monthly compound interest yields an effective annual rate (APR) of approximately 19.56%. Enterprise procurement standards typically cap late interest at 1.0% per month simple interest or standard federal post-judgment rates.',
+      riskFactor:
+        'Disproportionate accumulated penalties during corporate accounts payable review delays or disputed invoice reconciliations.',
+      recommendedRevision:
+        'Late payments undisputed in good faith shall incur simple interest at the rate of 1.0% per month or the maximum permissible rate under Delaware law, whichever is lower, commencing fifteen (15) days after formal written notice of delinquency.',
+      confidence: 93.8
+    },
+    {
+      id: 'rev-liability',
+      clauseId: 'cls-liability',
+      pageNumber: 5,
+      title: 'Liability Cap',
+      category: 'Liability',
+      severity: 'MEDIUM',
+      badge: 'Review',
+      badgeColor: 'amber',
+      summary: 'Unilateral liability cap limited to trailing 12 months fees (Page 5).',
+      originalText:
+        "Provider's aggregate cumulative liability under this Agreement shall not exceed the total fees paid by Client to Provider in the twelve (12) months preceding the claim.",
+      aiExplanation:
+        'The limitation of liability is one-sided (protecting only the Provider) rather than mutual, and fails to provide standard carve-outs for third-party indemnification, confidentiality breaches, and data security compromises.',
+      riskFactor:
+        'Client absorbs disproportionate financial exposure if contractor negligence results in security incidents or data breaches.',
+      recommendedRevision:
+        "Each party's aggregate cumulative liability under this Agreement shall be mutual and capped at two times (2x) the total fees paid or payable in the twelve (12) months preceding the claim, provided that such limitation shall not apply to breaches of confidentiality, data security obligations, or gross negligence.",
+      confidence: 95.2
+    }
+  ];
 
   // 14 Comprehensive Pages for Master Services Agreement
   const sampleMsaPages: ContractPageContent[] = [
@@ -491,15 +581,21 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
     }
   };
 
-  // Jump to specific page and highlight clause
-  const goToPageAndHighlight = (page: number, clauseId: string) => {
+  // Jump to specific page and highlight clause, optionally opening modal
+  const goToPageAndHighlight = (page: number, clauseId: string, itemToOpen?: ReviewItem) => {
     setCurrentPage(page);
     setActiveHighlightedClause(clauseId);
+    if (itemToOpen) {
+      setSelectedReviewItem(itemToOpen);
+    }
     setTimeout(() => {
-      if (viewerContainerRef.current) {
+      const el = document.getElementById(clauseId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (viewerContainerRef.current) {
         viewerContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
       }
-    }, 50);
+    }, 120);
   };
 
   const handlePageChange = (newPage: number) => {
@@ -801,26 +897,39 @@ KEY EXTRACTED INFORMATION:
               return (
                 <div
                   key={sIdx}
-                  className={`rounded-xl p-3 transition-all ${
-                    isSectionActive ? 'bg-purple-50/50 ring-1 ring-[#6355d8]/40' : ''
+                  id={section.clauseId}
+                  className={`rounded-2xl p-4 transition-all duration-300 scroll-mt-6 ${
+                    isSectionActive
+                      ? 'bg-purple-50/70 ring-2 ring-[#6355d8] border border-[#6355d8]/30 shadow-xs'
+                      : 'hover:bg-slate-50/40'
                   }`}
                 >
-                  <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px] mb-2 flex items-center justify-between">
-                    <span>{section.title}</span>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px]">
+                        {section.title}
+                      </h2>
+                      {isSectionActive && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-[#6355d8] px-2 py-0.5 rounded-full shadow-2xs">
+                          <Sparkles className="w-3 h-3" />
+                          <span>Active Focus</span>
+                        </span>
+                      )}
+                    </div>
                     {section.category && (
-                      <span className="text-[10px] font-semibold text-slate-400 normal-case bg-slate-100 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-semibold text-slate-500 normal-case bg-slate-100 px-2.5 py-0.5 rounded-md">
                         {section.category}
                       </span>
                     )}
-                  </h2>
+                  </div>
 
                   <div className="space-y-3">
                     {section.paragraphs.map((p, pIdx) => {
                       if (p.isHighlighted) {
                         return (
-                          <div key={pIdx} className="my-2 space-y-1">
+                          <div key={pIdx} className="my-2 space-y-1.5">
                             <mark
-                              className={`block px-2.5 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
+                              className={`block px-3 py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-2xs ${
                                 p.flagType === 'RED'
                                   ? 'bg-[#ede9fe] text-[#3b2d82] border border-[#6355d8]/30 hover:bg-[#e4ddfe]'
                                   : 'bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100/60'
@@ -829,9 +938,25 @@ KEY EXTRACTED INFORMATION:
                               {p.text}
                             </mark>
                             {p.badge && (
-                              <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md inline-block">
-                                ⚠ {p.badge}
-                              </span>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                                  <span>⚠</span>
+                                  <span>{p.badge}</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const matchingItem = reviewItems.find((r) => r.clauseId === section.clauseId);
+                                    if (matchingItem) {
+                                      setSelectedReviewItem(matchingItem);
+                                    }
+                                  }}
+                                  className="text-[11px] font-semibold text-[#6355d8] hover:text-[#5244ca] cursor-pointer flex items-center gap-1"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>View AI Assessment</span>
+                                </button>
+                              </div>
                             )}
                           </div>
                         );
@@ -982,84 +1107,64 @@ KEY EXTRACTED INFORMATION:
               <h3 className="font-bold text-slate-900 text-xs">
                 Review Items
               </h3>
-              <span className="text-[11px] text-amber-700 font-semibold bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-md">
-                2 Flags Detected
+              <span className="text-[11px] text-amber-700 font-semibold bg-amber-50 border border-amber-200/60 px-2.5 py-0.5 rounded-full">
+                {reviewItems.length} Flags Detected
               </span>
             </div>
 
-            {/* Item 1: Termination Clause -> Page 4 */}
-            <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-rose-100/80 transition-colors space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
-                  <span className="font-bold text-slate-900 text-xs truncate">
-                    Termination Clause
-                  </span>
-                  <span className="bg-rose-100 text-rose-700 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                    High Attention
-                  </span>
-                </div>
-                <button
-                  onClick={() => goToPageAndHighlight(4, 'cls-termination')}
-                  className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
-                >
-                  <span>View</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed pl-4">
-                60-day termination without cause may have business impact (Page 4).
-              </p>
-            </div>
+            <div className="space-y-2.5">
+              {reviewItems.map((item) => {
+                const isItemActive = activeHighlightedClause === item.clauseId;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => goToPageAndHighlight(item.pageNumber, item.clauseId, item)}
+                    className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                      isItemActive
+                        ? 'bg-purple-50/70 border-[#6355d8] ring-1 ring-[#6355d8]/30 shadow-2xs'
+                        : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                            item.severity === 'HIGH' ? 'bg-rose-500' : 'bg-amber-500'
+                          }`}
+                        />
+                        <span className="font-bold text-slate-900 text-xs">
+                          {item.title}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                            item.severity === 'HIGH'
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      </div>
 
-            {/* Item 2: Payment Terms -> Page 4 */}
-            <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-amber-100/80 transition-colors space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                  <span className="font-bold text-slate-900 text-xs truncate">
-                    Payment Terms
-                  </span>
-                  <span className="bg-amber-100 text-amber-800 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                    Review
-                  </span>
-                </div>
-                <button
-                  onClick={() => goToPageAndHighlight(4, 'cls-payment')}
-                  className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
-                >
-                  <span>View</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed pl-4">
-                Late payment fee of 1.5% per month is mentioned (Page 4).
-              </p>
-            </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          goToPageAndHighlight(item.pageNumber, item.clauseId, item);
+                        }}
+                        className="border border-[#6355d8]/40 bg-white hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1 shadow-2xs"
+                      >
+                        <span>View</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
 
-            {/* Item 3: Liability Cap -> Page 5 */}
-            <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-amber-100/80 transition-colors space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                  <span className="font-bold text-slate-900 text-xs truncate">
-                    Liability Cap
-                  </span>
-                  <span className="bg-amber-100 text-amber-800 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                    Review
-                  </span>
-                </div>
-                <button
-                  onClick={() => goToPageAndHighlight(5, 'cls-liability')}
-                  className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
-                >
-                  <span>View</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed pl-4">
-                Unilateral liability cap limited to trailing 12 months fees (Page 5).
-              </p>
+                    <p className="text-xs text-slate-600 leading-relaxed pl-4.5">
+                      {item.summary}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -1116,6 +1221,134 @@ KEY EXTRACTED INFORMATION:
           </div>
         </div>
       </div>
+
+      {/* Modal: View Review Item Detailed Assessment */}
+      {selectedReviewItem && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200/90 space-y-5 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-3 h-3 rounded-full ${
+                      selectedReviewItem.severity === 'HIGH' ? 'bg-rose-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  <h3 className="font-bold text-slate-900 text-lg tracking-tight">
+                    {selectedReviewItem.title}
+                  </h3>
+                  <span
+                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                      selectedReviewItem.severity === 'HIGH'
+                        ? 'bg-rose-100 text-rose-700'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {selectedReviewItem.badge}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Category: <strong className="text-slate-700">{selectedReviewItem.category}</strong> • Located on{' '}
+                  <strong className="text-slate-700">Page {selectedReviewItem.pageNumber} of {totalPages}</strong>
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedReviewItem(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Original Text Section */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-400" />
+                <span>Original Contract Clause Text</span>
+              </span>
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-serif leading-relaxed italic border-l-4 border-l-[#6355d8]">
+                "{selectedReviewItem.originalText}"
+              </div>
+            </div>
+
+            {/* AI Risk Assessment */}
+            <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-100 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-purple-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#6355d8]" />
+                  <span>Legal-BERT NLP Risk Analysis</span>
+                </span>
+                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
+                  {selectedReviewItem.confidence}% Confidence
+                </span>
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {selectedReviewItem.aiExplanation}
+              </p>
+              <div className="pt-1 text-[11px] text-amber-800 font-medium">
+                <strong>Business Risk:</strong> {selectedReviewItem.riskFactor}
+              </div>
+            </div>
+
+            {/* Suggested Counter-Proposal / Redline */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Recommended Counter-Proposal Redline</span>
+                </span>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(selectedReviewItem.recommendedRevision);
+                    setIsRevisionCopied(true);
+                    setTimeout(() => setIsRevisionCopied(false), 2000);
+                  }}
+                  className="text-xs font-semibold text-[#6355d8] hover:text-[#5244ca] cursor-pointer flex items-center gap-1"
+                >
+                  {isRevisionCopied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Text</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/80 text-emerald-950 text-xs font-sans leading-relaxed">
+                {selectedReviewItem.recommendedRevision}
+              </div>
+            </div>
+
+            {/* Actions Footer */}
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <button
+                onClick={() => {
+                  setSelectedReviewItem(null);
+                  goToPageAndHighlight(selectedReviewItem.pageNumber, selectedReviewItem.clauseId);
+                }}
+                className="px-4 py-2 bg-white border border-[#6355d8] text-[#6355d8] hover:bg-purple-50 text-xs font-semibold rounded-xl cursor-pointer flex items-center gap-1.5 transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Jump to Clause in Viewer</span>
+              </button>
+
+              <button
+                onClick={() => setSelectedReviewItem(null)}
+                className="px-5 py-2 bg-[#6355d8] text-white text-xs font-semibold rounded-xl hover:bg-[#5244ca] cursor-pointer transition-colors shadow-2xs"
+              >
+                Done / Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: View All Extracted Information */}
       {showAllExtractedModal && (
