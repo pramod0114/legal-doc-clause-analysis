@@ -11,6 +11,7 @@ import {
   Plus
 } from 'lucide-react';
 import { fetchDocumentsApi, deleteDocumentApi, loadSampleContractsApi } from '../services/api';
+import { getStoredDocuments, seedDemoContracts } from '../services/documentStore';
 import { DocumentItem } from '../types';
 
 interface HistoryPageProps {
@@ -31,10 +32,26 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectDocument, onCo
   const loadDocs = async () => {
     setLoading(true);
     try {
-      const list = await fetchDocumentsApi();
-      setDocuments(list);
+      const storedDocs = getStoredDocuments();
+      try {
+        const backendList = await fetchDocumentsApi();
+        if (backendList && backendList.length > 0) {
+          // Merge unique docs
+          const map = new Map<string, DocumentItem>();
+          backendList.forEach(d => map.set(d.id, d));
+          storedDocs.forEach(d => {
+            if (!map.has(d.id)) map.set(d.id, d);
+          });
+          setDocuments(Array.from(map.values()));
+        } else {
+          setDocuments(storedDocs);
+        }
+      } catch {
+        setDocuments(storedDocs);
+      }
     } catch (err) {
       console.error('Failed to load history:', err);
+      setDocuments(getStoredDocuments());
     } finally {
       setLoading(false);
     }
@@ -43,7 +60,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectDocument, onCo
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to delete "${name}" and all associated clause analysis records?`)) return;
     try {
-      await deleteDocumentApi(id);
+      localStorage.removeItem('lexi_client_doc_' + id);
+      const remaining = getStoredDocuments().filter(d => d.id !== id);
+      localStorage.setItem('lexi_document_registry', JSON.stringify(remaining));
+      window.dispatchEvent(new CustomEvent('lexi-document-updated'));
+      try {
+        await deleteDocumentApi(id);
+      } catch {}
       await loadDocs();
     } catch (err: any) {
       alert(err.message || 'Delete failed.');
@@ -52,7 +75,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectDocument, onCo
 
   const handleLoadSamples = async () => {
     try {
-      await loadSampleContractsApi();
+      seedDemoContracts();
+      try {
+        await loadSampleContractsApi();
+      } catch {}
       await loadDocs();
     } catch (err) {
       console.error(err);
