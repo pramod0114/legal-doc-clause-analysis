@@ -1,14 +1,14 @@
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import authRouter from './src/server/routes/auth';
-import documentsRouter from './src/server/routes/documents';
-import comparisonsRouter from './src/server/routes/comparisons';
-import adminRouter from './src/server/routes/admin';
+import authRouter from './src/server/routes/auth.ts';
+import documentsRouter from './src/server/routes/documents.ts';
+import comparisonsRouter from './src/server/routes/comparisons.ts';
+import adminRouter from './src/server/routes/admin.ts';
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = parseInt(process.env.PORT || '3000', 10);
 
   app.use(express.json({ limit: '20mb' }));
   app.use(express.urlencoded({ extended: true, limit: '20mb' }));

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { getDb, saveDb } from '../db';
+import { getDb, saveDb } from '../db.ts';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'lexi_clause_super_secret_jwt_key_2026_mca_project';

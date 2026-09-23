@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
-import { getDb, saveDb } from '../db';
-import { compareContracts } from '../nlpEngine';
+import { getDb, saveDb } from '../db.ts';
+import { compareContracts } from '../nlpEngine.ts';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'lexi_clause_super_secret_jwt_key_2026_mca_project';
