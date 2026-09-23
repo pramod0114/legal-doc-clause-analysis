@@ -17,8 +17,8 @@ import { ModelPerformancePage } from './pages/ModelPerformancePage';
 import { loadSampleContractsApi } from './services/api';
 
 export function MainAppContent() {
-  const [activeTab, setActiveTab] = useState<string>('analysis');
-  const [selectedDocId, setSelectedDocId] = useState<string | null>('sample-msa');
+  const [activeTab, setActiveTab] = useState<string>('upload');
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
 
   const handleDocumentAnalyzed = (docId: string) => {
     setSelectedDocId(docId);
@@ -68,6 +68,7 @@ export function MainAppContent() {
             <AnalysisPage
               documentId={selectedDocId}
               setActiveTab={setActiveTab}
+              onSelectDocument={handleSelectDocument}
               onCompareWith={(docId) => {
                 setSelectedDocId(docId);
                 setActiveTab('comparison');

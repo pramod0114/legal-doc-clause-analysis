@@ -7,19 +7,17 @@ import {
   FileText,
   Search,
   Download,
-  CheckCircle2,
   Check,
   Calendar,
   Clock,
-  DollarSign,
   CreditCard,
-  ZoomIn,
-  ZoomOut,
   Sparkles,
   GitCompare,
   ArrowRight,
   X,
-  FileDown
+  FileDown,
+  Upload,
+  Plus
 } from 'lucide-react';
 import { fetchDocumentDetailsApi, analyzeDocumentApi } from '../services/api';
 import { DocumentItem, ClauseItem, DocumentSummary, ExtractedField } from '../types';
@@ -28,39 +26,419 @@ interface AnalysisPageProps {
   documentId: string | null;
   setActiveTab: (tab: string) => void;
   onCompareWith: (docId: string) => void;
+  onSelectDocument?: (docId: string) => void;
 }
 
-export const AnalysisPage: React.FC<AnalysisPageProps> = ({ documentId, setActiveTab, onCompareWith }) => {
+interface PageSection {
+  title: string;
+  clauseId?: string;
+  category?: string;
+  paragraphs: {
+    text: string;
+    isHighlighted?: boolean;
+    badge?: string;
+    flagType?: 'RED' | 'YELLOW' | 'GREEN';
+  }[];
+}
+
+interface ContractPageContent {
+  pageNumber: number;
+  subtitle: string;
+  sections: PageSection[];
+}
+
+export const AnalysisPage: React.FC<AnalysisPageProps> = ({
+  documentId,
+  setActiveTab,
+  onCompareWith,
+  onSelectDocument
+}) => {
   const [doc, setDoc] = useState<DocumentItem | null>(null);
   const [clauses, setClauses] = useState<ClauseItem[]>([]);
   const [summary, setSummary] = useState<DocumentSummary | null>(null);
   const [extractedFields, setExtractedFields] = useState<ExtractedField[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [analyzing, setAnalyzing] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
 
   // Document Viewer Controls
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [currentPage, setCurrentPage] = useState<number>(4);
-  const totalPages = 14;
+  const [totalPages, setTotalPages] = useState<number>(14);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeHighlightedClause, setActiveHighlightedClause] = useState<string>('cls-termination');
   const [showAllExtractedModal, setShowAllExtractedModal] = useState<boolean>(false);
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
 
-  const terminationClauseRef = useRef<HTMLDivElement>(null);
-  const paymentClauseRef = useRef<HTMLDivElement>(null);
-  const confidentialityClauseRef = useRef<HTMLDivElement>(null);
+  const viewerContainerRef = useRef<HTMLDivElement>(null);
+  const targetHighlightRef = useRef<HTMLDivElement>(null);
+
+  // 14 Comprehensive Pages for Master Services Agreement
+  const sampleMsaPages: ContractPageContent[] = [
+    {
+      pageNumber: 1,
+      subtitle: 'Parties and Preamble',
+      sections: [
+        {
+          title: 'MASTER SERVICES AGREEMENT',
+          paragraphs: [
+            { text: 'Contract Reference: MSA-2025-084B • Execution Date: May 12, 2025' },
+            {
+              text: 'This Master Services Agreement ("Agreement") is made and entered into as of May 12, 2025 ("Effective Date"), by and between Nexus Enterprise Solutions, Inc., a Delaware corporation with its principal office at 400 Technology Square, Cambridge, MA ("Client"), and Apex Cloud Consulting LLC, a Delaware limited liability company with offices at 100 Montgomery St, Suite 1400, San Francisco, CA ("Provider").'
+            },
+            {
+              text: 'RECITALS: WHEREAS, Client desires to retain Provider to perform professional cloud engineering, software architecture, automated deployment pipelines, and infrastructure optimization services; and WHEREAS, Provider possesses the specialized expertise, personnel, and technical capabilities to perform such services in accordance with high industry standards.'
+            },
+            {
+              text: 'NOW, THEREFORE, in consideration of the mutual covenants and promises herein contained, the sufficiency of which is hereby acknowledged, Client and Provider agree to the terms below.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 2,
+      subtitle: 'Scope of Services & Staffing',
+      sections: [
+        {
+          title: '1. SERVICES AND STATEMENTS OF WORK',
+          clauseId: 'cls-services',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '1.1 Statement of Work Execution. Provider shall perform professional services ("Services") as specified in one or more executed Statements of Work ("SOW"). Each SOW shall constitute an independent agreement incorporating the terms and conditions of this Master Agreement.'
+            },
+            {
+              text: '1.2 Performance Standards. Provider shall assign qualified, vetted engineering personnel with required domain expertise. Provider shall exercise commercially reasonable diligence to ensure timely delivery of all project milestones.'
+            },
+            {
+              text: '1.3 Personnel Replacements. Client reserves the right to request replacement of any personnel whose technical work or conduct is reasonably determined to be unsatisfactory.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 3,
+      subtitle: 'Deliverables & Acceptance Testing',
+      sections: [
+        {
+          title: '2. DELIVERABLE ACCEPTANCE PROCEDURES',
+          clauseId: 'cls-acceptance',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '2.1 Inspection Window. Client shall have ten (10) business days following receipt of each milestone deliverable to verify compliance with technical specifications described in the governing SOW.'
+            },
+            {
+              text: '2.2 Non-Conformance Remediation. If Client determines that a Deliverable fails to conform materially to specifications, Client shall deliver written notice detailing such deficiency. Provider shall remedy non-conformities within fifteen (15) calendar days at no additional fee.'
+            }
+          ]
+        },
+        {
+          title: '3. CHANGE CONTROL MANAGEMENT',
+          clauseId: 'cls-change-order',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '3.1 Written Change Orders. Any modification to project scope, schedule, or compensation must be set forth in a formal written Change Order signed by authorized representatives of both parties.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 4,
+      subtitle: 'Termination, Payment & Confidentiality',
+      sections: [
+        {
+          title: '4. TERM AND TERMINATION',
+          clauseId: 'cls-termination',
+          category: 'Termination',
+          paragraphs: [
+            {
+              text: 'This Agreement shall commence on the Effective Date and shall continue for a period of twelve (12) months unless earlier terminated in accordance with this Section.'
+            },
+            {
+              text: 'Either party may terminate this Agreement without cause by providing sixty (60) days prior written notice to the other party.',
+              isHighlighted: true,
+              badge: 'High Attention • 60-Day Notice Without Cause',
+              flagType: 'RED'
+            },
+            {
+              text: 'Upon termination, both parties shall return or destroy all confidential information in their possession and reconcile undisputed fees.'
+            }
+          ]
+        },
+        {
+          title: '5. PAYMENT TERMS AND INVOICING',
+          clauseId: 'cls-payment',
+          category: 'Payment',
+          paragraphs: [
+            {
+              text: 'Client shall pay Provider the fees as set forth in Exhibit A. All payments shall be due within thirty (30) days from the date of invoice.'
+            },
+            {
+              text: 'Late payments may incur a fee of 1.5% per month or the highest statutory rate permitted by law.',
+              isHighlighted: true,
+              badge: 'Review Item • 1.5% Monthly Interest',
+              flagType: 'YELLOW'
+            }
+          ]
+        },
+        {
+          title: '6. CONFIDENTIALITY OBLIGATIONS',
+          clauseId: 'cls-confidentiality',
+          category: 'Confidentiality',
+          paragraphs: [
+            {
+              text: 'Both parties agree to keep confidential all proprietary information disclosed during the term of this Agreement with reasonable standard of care.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 5,
+      subtitle: 'Liability Cap & IP Ownership',
+      sections: [
+        {
+          title: '7. INDEMNIFICATION AND LIABILITY CAP',
+          clauseId: 'cls-liability',
+          category: 'Liability',
+          paragraphs: [
+            {
+              text: "7.1 Indemnification. Each party shall defend and indemnify the other against third-party claims arising from gross negligence or intentional misconduct."
+            },
+            {
+              text: "Provider's aggregate cumulative liability under this Agreement shall not exceed the total fees paid by Client to Provider in the twelve (12) months preceding the claim.",
+              isHighlighted: true,
+              badge: 'Liability Cap • 12 Months Trailing Fees',
+              flagType: 'YELLOW'
+            },
+            {
+              text: '7.3 Consequential Damages. Under no circumstances shall either party be liable for special, incidental, punitive, or consequential damages.'
+            }
+          ]
+        },
+        {
+          title: '8. INTELLECTUAL PROPERTY & WORK FOR HIRE',
+          clauseId: 'cls-ip',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '8.1 Work Product Ownership. All software source code, documentation, architecture diagrams, and custom deliverables created by Provider specifically for Client under an executed SOW shall be deemed "work made for hire" and shall become the sole and exclusive property of Client.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 6,
+      subtitle: 'Warranties & Non-Solicitation',
+      sections: [
+        {
+          title: '9. REPRESENTATIONS AND WARRANTIES',
+          clauseId: 'cls-warranties',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '9.1 Services Warranty. Provider warrants that all Services will be performed in a professional manner consistent with prevailing technical industry standards.'
+            },
+            {
+              text: '9.2 Non-Infringement. Provider warrants that Deliverables supplied under this Agreement will not infringe any third-party patent, trademark, or copyright.'
+            }
+          ]
+        },
+        {
+          title: '10. NON-SOLICITATION OF KEY PERSONNEL',
+          clauseId: 'cls-nonsolicit',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: 'During the term of this Agreement and for a period of twelve (12) months following its termination, neither party shall directly solicit for employment any employee or technical contractor of the other party without prior written consent.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 7,
+      subtitle: 'Data Privacy, Security & GDPR',
+      sections: [
+        {
+          title: '11. DATA PRIVACY, CYBERSECURITY & AUDIT RIGHTS',
+          clauseId: 'cls-dataprivacy',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '11.1 Security Safeguards. Provider shall implement administrative, technical, and physical safeguards designed to ensure the confidentiality and integrity of Client Data in compliance with GDPR, CCPA, and SOC 2 Type II controls.'
+            },
+            {
+              text: '11.2 Security Breach Notification. Provider shall notify Client in writing within forty-eight (48) hours upon discovery of any confirmed security incident or unauthorized access to Client Data.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 8,
+      subtitle: 'Insurance Requirements',
+      sections: [
+        {
+          title: '12. COMPREHENSIVE INSURANCE REQUIREMENTS',
+          clauseId: 'cls-insurance',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '12.1 Coverage Minimums. Provider shall maintain Commercial General Liability insurance of at least $2,000,000 per occurrence, Technology Errors and Omissions insurance of $5,000,000, and Cyber Risk insurance of $5,000,000.'
+            },
+            {
+              text: '12.2 Certificates. Provider shall furnish Client with valid certificates of insurance upon request.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 9,
+      subtitle: 'Force Majeure & Unforeseen Delays',
+      sections: [
+        {
+          title: '13. FORCE MAJEURE & EXCUSABLE DELAYS',
+          clauseId: 'cls-forcemajeure',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: 'Neither party shall be liable for delay or failure in performance resulting from causes beyond its reasonable control, including acts of God, extreme fires, severe earthquakes, declared civil emergencies, pandemics, acts of war, terrorism, or telecommunications grid outages.'
+            },
+            {
+              text: 'The affected party shall promptly notify the other party in writing within five (5) business days detailing the projected duration and mitigation plan.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 10,
+      subtitle: 'Dispute Resolution & Arbitration',
+      sections: [
+        {
+          title: '14. DISPUTE RESOLUTION & BINDING ARBITRATION',
+          clauseId: 'cls-dispute',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '14.1 Informal Executive Escalation. The parties agree to attempt in good faith to resolve any dispute through direct negotiation between designated senior executives within thirty (30) days.'
+            },
+            {
+              text: '14.2 Binding Arbitration. Any controversy or claim not resolved informally shall be settled by binding arbitration administered by the American Arbitration Association (AAA) in accordance with its Commercial Arbitration Rules.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 11,
+      subtitle: 'Governing Law & Jurisdiction',
+      sections: [
+        {
+          title: '15. GOVERNING LAW AND VENUE',
+          clauseId: 'cls-governinglaw',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '15.1 Governing Law. This Agreement shall be governed by, and construed in accordance with, the laws of the State of Delaware, without regard to its conflict of law principles.'
+            },
+            {
+              text: '15.2 Exclusive Jurisdiction. The parties irrevocably consent to the exclusive jurisdiction and venue of state and federal courts located in New Castle County, Delaware.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 12,
+      subtitle: 'General Provisions & Severability',
+      sections: [
+        {
+          title: '16. GENERAL PROVISIONS',
+          clauseId: 'cls-general',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: '16.1 Severability. If any provision of this Agreement is held to be invalid or unenforceable, such determination shall not affect the validity or enforceability of any remaining provisions.'
+            },
+            {
+              text: '16.2 Entire Agreement. This Agreement, together with all executed SOWs and Exhibits, constitutes the entire agreement between the parties regarding the subject matter hereof.'
+            },
+            {
+              text: '16.3 Written Amendments. No amendment or modification shall be binding unless executed in writing by authorized representatives of both parties.'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 13,
+      subtitle: 'Signatures & Execution Block',
+      sections: [
+        {
+          title: '17. AUTHORIZED EXECUTION AND SIGNATURES',
+          clauseId: 'cls-execution',
+          category: 'Other',
+          paragraphs: [
+            {
+              text: 'IN WITNESS WHEREOF, the parties hereto have caused this Master Services Agreement to be executed by their duly authorized representatives as of the Effective Date.'
+            },
+            {
+              text: 'CLIENT: Nexus Enterprise Solutions, Inc. | By: Johnathan Vance | Title: VP of Technology | Date: May 12, 2025'
+            },
+            {
+              text: 'PROVIDER: Apex Cloud Consulting LLC | By: Elena Rostova | Title: Managing Director | Date: May 12, 2025'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      pageNumber: 14,
+      subtitle: 'Exhibit A - SOW & Hourly Rate Card',
+      sections: [
+        {
+          title: 'EXHIBIT A: STATEMENT OF WORK & RATE CARD',
+          clauseId: 'cls-exhibita',
+          category: 'Payment',
+          paragraphs: [
+            {
+              text: 'Project Name: Enterprise Cloud Modernization & Distributed Kubernetes Architecture'
+            },
+            {
+              text: 'Professional Hourly Rates: Principal Cloud Architect ($220/hr) • Senior DevOps Lead ($185/hr) • Cybersecurity Specialist ($210/hr) • QA Engineer ($140/hr)'
+            },
+            {
+              text: 'Invoicing Schedule: Bi-weekly time and materials invoices payable within thirty (30) calendar days.'
+            }
+          ]
+        }
+      ]
+    }
+  ];
 
   useEffect(() => {
-    loadDetails();
+    if (documentId) {
+      loadDetails(documentId);
+    } else {
+      setDoc(null);
+      setClauses([]);
+      setSummary(null);
+      setExtractedFields([]);
+      setLoading(false);
+    }
   }, [documentId]);
 
-  const loadDetails = async () => {
+  const loadDetails = async (targetId: string) => {
     setLoading(true);
     try {
-      const targetId = documentId || 'sample-msa';
-      
+      // Check localStorage for client-parsed documents
       const localDocData = localStorage.getItem('lexi_client_doc_' + targetId);
       if (localDocData) {
         try {
@@ -89,44 +467,52 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ documentId, setActiv
       }
     } catch (err) {
       console.error('Error loading details:', err);
-      // Fallback for immediate UI display if server not yet seeded
-      setDoc({
-        id: 'sample-msa',
-        filename: 'Sample_Master_Services_Agreement.pdf',
-        file_type: 'PDF',
-        file_size: 14280,
-        document_type: 'Master Services Agreement',
-        status: 'ANALYZED',
-        created_at: '2025-05-12T10:00:00.000Z'
-      });
-      setExtractedFields([
-        { name: 'Contract Duration', value: '12 Months' },
-        { name: 'Notice Period', value: '60 Days' },
-        { name: 'Payment Terms', value: '30 Days' },
-        { name: 'Governing Law', value: 'State of Delaware' },
-        { name: 'Late Fee Interest', value: '1.5% per month' }
-      ]);
+      // Fallback for sample-msa
+      if (targetId === 'sample-msa' || targetId.includes('sample')) {
+        setDoc({
+          id: 'sample-msa',
+          filename: 'Sample_Master_Services_Agreement.pdf',
+          file_type: 'PDF',
+          file_size: 14280,
+          document_type: 'Master Services Agreement',
+          status: 'ANALYZED',
+          created_at: '2025-05-12T10:00:00.000Z'
+        });
+        setExtractedFields([
+          { name: 'Contract Duration', value: '12 Months' },
+          { name: 'Notice Period', value: '60 Days' },
+          { name: 'Payment Terms', value: '30 Days' },
+          { name: 'Governing Law', value: 'State of Delaware' },
+          { name: 'Late Fee Interest', value: '1.5% per month' }
+        ]);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const scrollToClause = (clauseType: 'termination' | 'payment' | 'confidentiality') => {
-    setActiveHighlightedClause(`cls-${clauseType}`);
-    if (clauseType === 'termination' && terminationClauseRef.current) {
-      terminationClauseRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else if (clauseType === 'payment' && paymentClauseRef.current) {
-      paymentClauseRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else if (clauseType === 'confidentiality' && confidentialityClauseRef.current) {
-      confidentialityClauseRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Jump to specific page and highlight clause
+  const goToPageAndHighlight = (page: number, clauseId: string) => {
+    setCurrentPage(page);
+    setActiveHighlightedClause(clauseId);
+    setTimeout(() => {
+      if (viewerContainerRef.current) {
+        viewerContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 50);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    const validPage = Math.max(1, Math.min(totalPages, newPage));
+    setCurrentPage(validPage);
+    if (viewerContainerRef.current) {
+      viewerContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  // Zoom controls
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 10, 150));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 10, 80));
 
-  // Export report download simulation
   const handleExportReport = () => {
     const reportText = `LEXICLAUSE AI - CONTRACT AUDIT REPORT
 Document: ${doc?.filename || 'Sample_Master_Services_Agreement.pdf'}
@@ -157,6 +543,70 @@ KEY EXTRACTED INFORMATION:
     URL.revokeObjectURL(url);
   };
 
+  // Get current page content
+  const activePageData = sampleMsaPages.find((p) => p.pageNumber === currentPage) || sampleMsaPages[0];
+
+  // 1. EMPTY STATE (When no document has been uploaded or selected yet)
+  if (!documentId && !doc) {
+    return (
+      <div className="max-w-4xl mx-auto py-12 px-4 space-y-6">
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-8 sm:p-12 text-center space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-[#ede9fe] text-[#6355d8] mx-auto flex items-center justify-center shadow-xs">
+            <FileText className="w-8 h-8 stroke-[2]" />
+          </div>
+
+          <div className="space-y-2 max-w-lg mx-auto">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              No Document Uploaded for Analysis
+            </h1>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              Upload your legal contract (PDF, DOCX, or TXT) to run neural Legal-BERT clause classification, risk identification, and structured terms extraction.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => setActiveTab('upload')}
+              className="px-6 py-3 rounded-xl bg-[#6355d8] hover:bg-[#5244ca] text-white text-sm font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Upload Document Now</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (onSelectDocument) {
+                  onSelectDocument('sample-msa');
+                }
+              }}
+              className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold transition-all shadow-2xs cursor-pointer flex items-center gap-2"
+            >
+              <Sparkles className="w-4 h-4 text-[#6355d8]" />
+              <span>Explore Sample MSA (14 Pages)</span>
+            </button>
+          </div>
+
+          {/* Quick Guidance Box */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 text-left border-t border-slate-100">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-xs font-bold text-slate-900 block">1. Ingestion & OCR</span>
+              <p className="text-[11px] text-slate-500">Automated optical character recognition parses scanned and digital PDFs.</p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-xs font-bold text-slate-900 block">2. Legal-BERT NLP</span>
+              <p className="text-[11px] text-slate-500">Classifies clauses into Payment, Liability, Termination, and Confidentiality.</p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-xs font-bold text-slate-900 block">3. Red-Flag Detection</span>
+              <p className="text-[11px] text-slate-500">Highlights unilateral liability caps and notice terms requiring legal review.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. ACTIVE ANALYSIS WORKSPACE (When document is uploaded/selected)
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-10">
       {/* Top Breadcrumb: Back to Documents */}
@@ -173,7 +623,6 @@ KEY EXTRACTED INFORMATION:
       {/* Document Title Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          {/* Red/Pink PDF Icon Box */}
           <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shrink-0 shadow-2xs">
             <FileText className="w-6 h-6 stroke-[1.8]" />
           </div>
@@ -183,7 +632,7 @@ KEY EXTRACTED INFORMATION:
               {doc?.filename || 'Sample_Master_Services_Agreement.pdf'}
             </h1>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Uploaded on May 12, 2025 • 14 pages
+              Uploaded on May 12, 2025 • {totalPages} pages • {doc?.document_type || 'Master Services Agreement'}
             </p>
           </div>
         </div>
@@ -208,10 +657,9 @@ KEY EXTRACTED INFORMATION:
         </div>
       </div>
 
-      {/* Horizontal Pipeline Stepper (Matching Screenshot) */}
+      {/* Horizontal Pipeline Stepper */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-center">
-          {/* Step 1: Upload */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -222,7 +670,6 @@ KEY EXTRACTED INFORMATION:
             </div>
           </div>
 
-          {/* Step 2: Extract Text */}
           <div className="flex items-center gap-3 md:border-l md:border-slate-100 md:pl-4">
             <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
               <FileText className="w-4 h-4 stroke-[2]" />
@@ -233,7 +680,6 @@ KEY EXTRACTED INFORMATION:
             </div>
           </div>
 
-          {/* Step 3: AI Analysis */}
           <div className="flex items-center gap-3 md:border-l md:border-slate-100 md:pl-4">
             <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
               <Sparkles className="w-4 h-4 stroke-[2]" />
@@ -244,7 +690,6 @@ KEY EXTRACTED INFORMATION:
             </div>
           </div>
 
-          {/* Step 4: Review */}
           <div className="flex items-center gap-3 md:border-l md:border-slate-100 md:pl-4">
             <div className="w-8 h-8 rounded-full bg-[#6355d8] text-white flex items-center justify-center shrink-0 shadow-2xs">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -259,13 +704,18 @@ KEY EXTRACTED INFORMATION:
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Document Viewer (approx 7 cols) */}
+        {/* LEFT COLUMN: Document Viewer */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col min-h-[620px]">
-          {/* Header Bar with Document Viewer Title & Controls */}
+          {/* Header Bar with Document Viewer Controls */}
           <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-white">
-            <span className="font-bold text-slate-900 text-sm">
-              Document Viewer
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-900 text-sm">
+                Document Viewer
+              </span>
+              <span className="text-[11px] text-slate-400 font-normal">
+                (Page {currentPage} of {totalPages})
+              </span>
+            </div>
 
             <div className="flex items-center gap-2.5">
               {/* Zoom pill */}
@@ -311,7 +761,7 @@ KEY EXTRACTED INFORMATION:
             </div>
           </div>
 
-          {/* Inline Search Bar (Expandable) */}
+          {/* Inline Search Bar */}
           {isSearchOpen && (
             <div className="px-5 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
               <Search className="w-3.5 h-3.5 text-slate-400" />
@@ -319,7 +769,7 @@ KEY EXTRACTED INFORMATION:
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search words in document text (e.g. termination, fee, month)..."
+                placeholder="Search text in document (e.g. termination, fee, liability)..."
                 className="flex-1 bg-transparent text-xs text-slate-800 focus:outline-hidden font-sans"
               />
               {searchQuery && (
@@ -333,125 +783,133 @@ KEY EXTRACTED INFORMATION:
             </div>
           )}
 
-          {/* Document Content Box (Rendered as in Screenshot) */}
+          {/* Document Content Box (Dynamically renders active page) */}
           <div
+            ref={viewerContainerRef}
             className="p-8 overflow-y-auto flex-1 space-y-6 text-slate-700 font-sans leading-relaxed select-text"
             style={{ fontSize: `${(zoomLevel / 100) * 14}px` }}
           >
-            {/* Section 4: Term and Termination */}
-            <div
-              ref={terminationClauseRef}
-              onClick={() => setActiveHighlightedClause('cls-termination')}
-              className={`rounded-xl p-3 transition-all ${
-                activeHighlightedClause === 'cls-termination'
-                  ? 'bg-purple-50/40 ring-1 ring-[#6355d8]/30'
-                  : ''
-              }`}
-            >
-              <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px] mb-2">
-                4. TERM AND TERMINATION
-              </h2>
-              <p className="mb-3 text-slate-700">
-                This Agreement shall commence on the Effective Date and shall continue for a period of twelve (12) months unless earlier terminated in accordance with this Section.
-              </p>
-
-              {/* Exact Highlighted Clause from Screenshot */}
-              <p className="my-2">
-                <mark className="bg-[#ede9fe] text-[#3b2d82] px-1.5 py-1 rounded font-medium cursor-pointer transition-colors hover:bg-[#dfd9fe]">
-                  Either party may terminate this Agreement without cause by providing sixty (60) days prior written notice to the other party.
-                </mark>
-              </p>
-
-              <p className="mt-3 text-slate-700">
-                Upon termination, both parties shall return or destroy all confidential information in their possession.
-              </p>
+            {/* Page Header Stamp */}
+            <div className="pb-3 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+              <span>Page {currentPage} — {activePageData.subtitle}</span>
+              <span>Master Services Agreement</span>
             </div>
 
-            {/* Section 5: Payment Terms */}
-            <div
-              ref={paymentClauseRef}
-              onClick={() => setActiveHighlightedClause('cls-payment')}
-              className={`rounded-xl p-3 transition-all ${
-                activeHighlightedClause === 'cls-payment'
-                  ? 'bg-purple-50/40 ring-1 ring-[#6355d8]/30'
-                  : ''
-              }`}
-            >
-              <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px] mb-2">
-                5. PAYMENT TERMS
-              </h2>
-              <p className="mb-2 text-slate-700">
-                Client shall pay Provider the fees as set forth in Exhibit A. All payments shall be due within thirty (30) days from the date of invoice.
-              </p>
-              <p className="text-slate-700">
-                Late payments may incur a fee of 1.5% per month.
-              </p>
-            </div>
+            {/* Render sections for current page */}
+            {activePageData.sections.map((section, sIdx) => {
+              const isSectionActive = section.clauseId && activeHighlightedClause === section.clauseId;
+              return (
+                <div
+                  key={sIdx}
+                  className={`rounded-xl p-3 transition-all ${
+                    isSectionActive ? 'bg-purple-50/50 ring-1 ring-[#6355d8]/40' : ''
+                  }`}
+                >
+                  <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px] mb-2 flex items-center justify-between">
+                    <span>{section.title}</span>
+                    {section.category && (
+                      <span className="text-[10px] font-semibold text-slate-400 normal-case bg-slate-100 px-2 py-0.5 rounded-md">
+                        {section.category}
+                      </span>
+                    )}
+                  </h2>
 
-            {/* Section 6: Confidentiality */}
-            <div
-              ref={confidentialityClauseRef}
-              onClick={() => setActiveHighlightedClause('cls-confidentiality')}
-              className={`rounded-xl p-3 transition-all ${
-                activeHighlightedClause === 'cls-confidentiality'
-                  ? 'bg-purple-50/40 ring-1 ring-[#6355d8]/30'
-                  : ''
-              }`}
-            >
-              <h2 className="font-bold text-slate-900 tracking-wide uppercase text-[13px] mb-2">
-                6. CONFIDENTIALITY
-              </h2>
-              <p className="text-slate-700">
-                Both parties agree to keep confidential all proprietary information disclosed during the term of this Agreement.
-              </p>
-            </div>
+                  <div className="space-y-3">
+                    {section.paragraphs.map((p, pIdx) => {
+                      if (p.isHighlighted) {
+                        return (
+                          <div key={pIdx} className="my-2 space-y-1">
+                            <mark
+                              className={`block px-2.5 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
+                                p.flagType === 'RED'
+                                  ? 'bg-[#ede9fe] text-[#3b2d82] border border-[#6355d8]/30 hover:bg-[#e4ddfe]'
+                                  : 'bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100/60'
+                              }`}
+                            >
+                              {p.text}
+                            </mark>
+                            {p.badge && (
+                              <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md inline-block">
+                                ⚠ {p.badge}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      }
+                      return (
+                        <p key={pIdx} className="text-slate-700">
+                          {p.text}
+                        </p>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Bottom Pagination Controls (Matching Screenshot: < < Page 4 of 14 > >) */}
-          <div className="py-3 px-5 border-t border-slate-200/80 bg-white flex items-center justify-center gap-4 text-xs text-slate-600 font-medium select-none">
-            <button
-              onClick={() => setCurrentPage(1)}
-              disabled={currentPage === 1}
-              className="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-              title="First Page"
-            >
-              <ChevronsLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-              title="Previous Page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+          {/* Bottom Pagination Controls (Fully Functional < < Page X of 14 > >) */}
+          <div className="py-3 px-5 border-t border-slate-200/80 bg-white flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 font-medium select-none">
+            <div className="text-slate-400 text-[11px] hidden sm:block">
+              {totalPages} Pages Ingested
+            </div>
 
-            <span>
-              Page <strong className="text-slate-900">{currentPage}</strong> of {totalPages}
-            </span>
+            <div className="flex items-center gap-2 sm:gap-3 mx-auto sm:mx-0">
+              <button
+                onClick={() => handlePageChange(1)}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                title="First Page"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                title="Previous Page"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-              title="Next Page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setCurrentPage(totalPages)}
-              disabled={currentPage === totalPages}
-              className="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-              title="Last Page"
-            >
-              <ChevronsRight className="w-4 h-4" />
-            </button>
+              <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg">
+                <span>Page</span>
+                <select
+                  value={currentPage}
+                  onChange={(e) => handlePageChange(Number(e.target.value))}
+                  className="bg-transparent font-bold text-slate-900 cursor-pointer focus:outline-hidden"
+                >
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                    <option key={num} value={num}>
+                      {num}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-slate-400">of {totalPages}</span>
+              </div>
+
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                title="Next Page"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => handlePageChange(totalPages)}
+                disabled={currentPage === totalPages}
+                className="p-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition-colors"
+                title="Last Page"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: AI Analysis Panel (approx 5 cols) */}
+        {/* RIGHT COLUMN: AI Analysis Panel */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
-          {/* Header with Title and Clause Count Badge */}
           <div className="flex items-center justify-between pb-1">
             <h2 className="font-bold text-slate-900 text-sm">
               AI Analysis
@@ -461,7 +919,7 @@ KEY EXTRACTED INFORMATION:
             </span>
           </div>
 
-          {/* CARD 1: Clause Summary (Structured Non-overlapping Grid) */}
+          {/* CARD 1: Clause Summary (Clickable jumps to corresponding page!) */}
           <div className="border border-slate-200/80 rounded-2xl p-4 bg-white shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-xs">
@@ -471,45 +929,45 @@ KEY EXTRACTED INFORMATION:
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {/* Payment */}
+              {/* Payment -> Page 4 */}
               <button
-                onClick={() => scrollToClause('payment')}
+                onClick={() => goToPageAndHighlight(4, 'cls-payment')}
                 className="bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
               >
                 <span className="text-[11px] font-semibold text-blue-700 truncate w-full px-1">Payment</span>
                 <span className="text-base font-bold text-blue-800 mt-0.5">2</span>
               </button>
 
-              {/* Termination */}
+              {/* Termination -> Page 4 */}
               <button
-                onClick={() => scrollToClause('termination')}
+                onClick={() => goToPageAndHighlight(4, 'cls-termination')}
                 className="bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
               >
                 <span className="text-[11px] font-semibold text-rose-700 truncate w-full px-1">Termination</span>
                 <span className="text-base font-bold text-rose-800 mt-0.5">1</span>
               </button>
 
-              {/* Confidentiality */}
+              {/* Confidentiality -> Page 4 */}
               <button
-                onClick={() => scrollToClause('confidentiality')}
+                onClick={() => goToPageAndHighlight(4, 'cls-confidentiality')}
                 className="bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
               >
                 <span className="text-[11px] font-semibold text-emerald-700 truncate w-full px-1">Confidentiality</span>
                 <span className="text-base font-bold text-emerald-800 mt-0.5">1</span>
               </button>
 
-              {/* Liability */}
+              {/* Liability -> Page 5 */}
               <button
-                onClick={() => scrollToClause('termination')}
+                onClick={() => goToPageAndHighlight(5, 'cls-liability')}
                 className="bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
               >
                 <span className="text-[11px] font-semibold text-amber-700 truncate w-full px-1">Liability</span>
                 <span className="text-base font-bold text-amber-800 mt-0.5">1</span>
               </button>
 
-              {/* Other */}
+              {/* Other -> Page 2 */}
               <button
-                onClick={() => scrollToClause('confidentiality')}
+                onClick={() => goToPageAndHighlight(2, 'cls-services')}
                 className="bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0 col-span-2 sm:col-span-1"
               >
                 <span className="text-[11px] font-semibold text-slate-600 truncate w-full px-1">Other</span>
@@ -529,7 +987,7 @@ KEY EXTRACTED INFORMATION:
               </span>
             </div>
 
-            {/* Item 1: Termination Clause */}
+            {/* Item 1: Termination Clause -> Page 4 */}
             <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-rose-100/80 transition-colors space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -542,7 +1000,7 @@ KEY EXTRACTED INFORMATION:
                   </span>
                 </div>
                 <button
-                  onClick={() => scrollToClause('termination')}
+                  onClick={() => goToPageAndHighlight(4, 'cls-termination')}
                   className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
                 >
                   <span>View</span>
@@ -550,11 +1008,11 @@ KEY EXTRACTED INFORMATION:
                 </button>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed pl-4">
-                60-day termination without cause may have business impact.
+                60-day termination without cause may have business impact (Page 4).
               </p>
             </div>
 
-            {/* Item 2: Payment Terms */}
+            {/* Item 2: Payment Terms -> Page 4 */}
             <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-amber-100/80 transition-colors space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -567,7 +1025,7 @@ KEY EXTRACTED INFORMATION:
                   </span>
                 </div>
                 <button
-                  onClick={() => scrollToClause('payment')}
+                  onClick={() => goToPageAndHighlight(4, 'cls-payment')}
                   className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
                 >
                   <span>View</span>
@@ -575,7 +1033,32 @@ KEY EXTRACTED INFORMATION:
                 </button>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed pl-4">
-                Late payment fee of 1.5% per month is mentioned.
+                Late payment fee of 1.5% per month is mentioned (Page 4).
+              </p>
+            </div>
+
+            {/* Item 3: Liability Cap -> Page 5 */}
+            <div className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-amber-100/80 transition-colors space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+                  <span className="font-bold text-slate-900 text-xs truncate">
+                    Liability Cap
+                  </span>
+                  <span className="bg-amber-100 text-amber-800 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    Review
+                  </span>
+                </div>
+                <button
+                  onClick={() => goToPageAndHighlight(5, 'cls-liability')}
+                  className="border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1"
+                >
+                  <span>View</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed pl-4">
+                Unilateral liability cap limited to trailing 12 months fees (Page 5).
               </p>
             </div>
           </div>
@@ -590,7 +1073,6 @@ KEY EXTRACTED INFORMATION:
             </div>
 
             <div className="space-y-2 text-xs">
-              {/* Row 1: Duration */}
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
                 <div className="flex items-center gap-2.5 text-slate-700">
                   <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
@@ -601,7 +1083,6 @@ KEY EXTRACTED INFORMATION:
                 </span>
               </div>
 
-              {/* Row 2: Notice Period (Proper Clock icon) */}
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
                 <div className="flex items-center gap-2.5 text-slate-700">
                   <Clock className="w-4 h-4 text-slate-500 shrink-0" />
@@ -612,7 +1093,6 @@ KEY EXTRACTED INFORMATION:
                 </span>
               </div>
 
-              {/* Row 3: Payment Terms */}
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
                 <div className="flex items-center gap-2.5 text-slate-700">
                   <CreditCard className="w-4 h-4 text-slate-500 shrink-0" />
@@ -624,7 +1104,6 @@ KEY EXTRACTED INFORMATION:
               </div>
             </div>
 
-            {/* Bottom Link */}
             <div className="pt-2 text-center border-t border-slate-100">
               <button
                 onClick={() => setShowAllExtractedModal(true)}
@@ -638,7 +1117,7 @@ KEY EXTRACTED INFORMATION:
         </div>
       </div>
 
-      {/* View All Extracted Information Modal */}
+      {/* Modal: View All Extracted Information */}
       {showAllExtractedModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">

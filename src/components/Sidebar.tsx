@@ -23,7 +23,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, selec
   const { user } = useAuth();
 
   const mainNavItems = [
-    { id: 'overview', targetTab: 'analysis', label: 'Overview', icon: Home },
+    { id: 'overview', targetTab: 'dashboard', label: 'Overview', icon: Home },
     { id: 'analysis', targetTab: 'analysis', label: 'Clause Analysis', icon: FileText },
     { id: 'comparison', targetTab: 'comparison', label: 'Compare Contracts', icon: GitCompare },
     { id: 'history', targetTab: 'history', label: 'Document History', icon: History },
