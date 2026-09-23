@@ -8,10 +8,11 @@ import {
   FileDown,
   Loader2,
   ExternalLink,
-  Plus
+  Plus,
+  Download
 } from 'lucide-react';
 import { fetchDocumentsApi, deleteDocumentApi, loadSampleContractsApi } from '../services/api';
-import { getStoredDocuments, seedDemoContracts } from '../services/documentStore';
+import { getStoredDocuments, seedDemoContracts, getDocumentRawText, triggerFileDownload } from '../services/documentStore';
 import { DocumentItem } from '../types';
 
 interface HistoryPageProps {
@@ -71,6 +72,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectDocument, onCo
     } catch (err: any) {
       alert(err.message || 'Delete failed.');
     }
+  };
+
+  const handleDownloadDocument = (doc: DocumentItem) => {
+    const filename = doc.filename || 'Contract.txt';
+    const text = getDocumentRawText(doc.id, filename);
+    const downloadName = filename.endsWith('.txt') ? filename : `${filename.replace(/\.[^/.]+$/, '')}.txt`;
+    triggerFileDownload(downloadName, text);
   };
 
   const handleLoadSamples = async () => {
@@ -184,6 +192,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectDocument, onCo
                     <td className="p-3.5 text-slate-500 font-medium text-xs">{(doc.file_size / 1024).toFixed(1)} KB</td>
                     <td className="p-3.5 text-slate-500 font-medium text-xs">{new Date(doc.created_at).toLocaleDateString()}</td>
                     <td className="p-3.5 text-right space-x-2">
+                      <button
+                        onClick={() => handleDownloadDocument(doc)}
+                        className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl font-semibold text-xs transition-colors cursor-pointer inline-flex items-center gap-1"
+                        title="Download contract file to device"
+                      >
+                        <Download className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Download</span>
+                      </button>
+
                       <button
                         onClick={() => {
                           onSelectDocument(doc.id);

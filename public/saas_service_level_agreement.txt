@@ -1,0 +1,27 @@
+SOFTWARE AS A SERVICE (SAAS) SUBSCRIPTION & SERVICE LEVEL AGREEMENT
+
+This Software as a Service Agreement ("Agreement") is made effective as of February 15, 2026, by and between CloudScale Platform Inc., a Delaware corporation ("Vendor"), and Apex Global Enterprises LLC ("Customer").
+
+1. SUBSCRIPTION GRANT AND AUTHORIZED USAGE
+Vendor grants Customer a non-exclusive, non-transferable, worldwide right to access and use the hosted software platform for Customer's internal business operations subject to the contracted user tier and seat quotas.
+
+2. SERVICE LEVEL AVAILABILITY & SLA GUARANTEE
+Vendor shall use commercially reasonable efforts to ensure the Service achieves 99.9% Monthly Uptime Percentage, excluding scheduled maintenance windows conducted between 00:00 and 04:00 UTC on Sundays. In the event Uptime falls below 99.0%, Customer shall be entitled to a 15% SLA service credit applied to the next billing cycle.
+
+3. DATA SECURITY & REGULATORY SAFEGUARDS
+Vendor shall implement and maintain rigorous administrative, physical, and technical safeguards, including SOC 2 Type II compliance and AES-256 encryption for data in transit and at rest. Vendor shall notify Customer within forty-eight (48) hours of becoming aware of any confirmed data breach affecting Customer data.
+
+4. PAYMENT TERMS, INVOICING & ANNUAL ESCALATION
+Customer shall pay annual subscription fees within thirty (30) days of invoice date. Subscription fees shall automatically increase by seven percent (7%) upon each annual renewal unless Customer provides notice of non-renewal forty-five (45) days prior to the expiration of the current term.
+
+5. TERM, AUTO-RENEWAL AND CONVENIENCE TERMINATION
+This Agreement commences on the Effective Date and shall automatically renew for successive twelve (12) month terms unless either party provides written notice of non-renewal at least thirty (30) days prior to the end of the then-current term. Customer may terminate for convenience upon sixty (60) days notice, subject to payment of an early termination fee equal to fifty percent (50%) of the remaining subscription value.
+
+6. LIMITATION OF LIABILITY AND DAMAGE EXCLUSIONS
+EXCEPT FOR WILLFUL MISCONDUCT OR BREACH OF CONFIDENTIALITY OBLIGATIONS, NEITHER PARTY SHALL BE LIABLE FOR INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES. EACH PARTY'S TOTAL AGGREGATE LIABILITY ARISING OUT OF OR RELATED TO THIS AGREEMENT SHALL BE LIMITED TO THE TOTAL FEES PAID OR PAYABLE BY CUSTOMER IN THE TWELVE (12) MONTHS PRECEDING THE INCIDENT.
+
+7. PROPRIETARY RIGHTS & CUSTOMER DATA OWNERSHIP
+Customer retains all right, title, and interest in and to all Customer Data submitted into the Service. Vendor retains all rights, title, and interest, including all intellectual property rights, in the Service, underlying algorithms, and analytical telemetry.
+
+8. GOVERNING LAW AND JURISDICTION
+This Agreement shall be governed by and construed under the laws of the State of New York, without regard to conflicts of law provisions. Disputes shall be resolved exclusively in the state and federal courts located in New York County, New York.

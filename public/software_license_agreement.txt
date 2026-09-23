@@ -1,0 +1,27 @@
+ENTERPRISE SOFTWARE LICENSE & SOURCE CODE ESCROW AGREEMENT
+
+This Enterprise Software License Agreement ("Agreement") is made effective as of February 1, 2026, by and between CyberCore Systems Inc. ("Licensor") and Apex Global Banking Corp ("Licensee").
+
+1. GRANT OF ENTERPRISE LICENSE
+Licensor grants Licensee a perpetual, non-exclusive, non-sublicensable license to install and execute the Software within Licensee's internal enterprise environment for up to 5,000 active concurrent users.
+
+2. LICENSE RESTRICTIONS AND REVERSE ENGINEERING
+Licensee shall not reverse engineer, decompile, disassemble, or derive the source code of the Software, nor create derivative works, except to the extent permitted by mandatory statutory law.
+
+3. LICENSE COMPLIANCE AUDITS & TRUE-UP PENALTIES
+Upon ten (10) business days written notice, Licensor or its independent auditing firm may inspect Licensee's systems during normal business hours to verify license compliance. If an audit reveals under-licensing of greater than five percent (5%), Licensee shall pay for the shortfall at 150% of the list price, plus the full cost of the audit.
+
+4. WARRANTIES AND DISCLAIMER
+Licensor warrants that the Software will operate substantially in accordance with published documentation for ninety (90) days from delivery. EXCEPT AS EXPRESSLY PROVIDED, THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+5. INTELLECTUAL PROPERTY INDEMNIFICATION
+Licensor shall defend, indemnify, and hold Licensee harmless against any third-party claim that the Software infringes any patent, copyright, or trademark, provided Licensee gives prompt written notice of such claim.
+
+6. SOURCE CODE ESCROW & RELEASE TRIGGERS
+Licensor shall deposit current source code with an independent escrow agent (Iron Mountain). Escrow release shall occur solely upon Licensor's voluntary bankruptcy filing, cessation of business operations, or uncured failure to provide critical security patches for ninety (90) days.
+
+7. TERMINATION FOR CAUSE
+Either party may terminate this Agreement upon written notice if the other party materially breaches any term and fails to cure such breach within thirty (30) days of receipt of notice.
+
+8. GOVERNING LAW AND VENUE
+This Agreement shall be governed by the laws of the Commonwealth of Massachusetts. Any legal action shall be brought exclusively in the federal or state courts located in Boston, Massachusetts.

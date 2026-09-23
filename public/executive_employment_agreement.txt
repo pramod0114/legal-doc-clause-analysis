@@ -1,0 +1,24 @@
+EXECUTIVE EMPLOYMENT & RESTRICTIVE COVENANTS AGREEMENT
+
+This Executive Employment Agreement ("Agreement") is executed and entered into as of January 10, 2026, by and between Horizon Financial Technologies Inc. ("Company") and Marcus Vance ("Executive").
+
+1. POSITION AND OPERATIONAL DUTIES
+Executive shall serve as Executive Vice President & Chief Technology Officer, reporting directly to the Chief Executive Officer and Board of Directors. Executive shall devote full business time, attention, and energies to the diligent performance of executive responsibilities.
+
+2. BASE SALARY, ANNUAL BONUS & EQUITY INCENTIVES
+Company shall pay Executive an annual base salary of $285,000 USD, payable in accordance with the Company's standard bi-weekly payroll practices. Executive shall be eligible for an annual target incentive bonus of 35% of base salary based on corporate KPI milestones, and an initial grant of 75,000 restricted stock units vesting over four (4) years with a one-year cliff.
+
+3. AT-WILL EMPLOYMENT & SEVERANCE UPON TERMINATION
+Employment is at-will. Either party may terminate employment with sixty (60) days advance written notice. In the event Company terminates Executive without Cause or Executive resigns for Good Reason, Company shall pay severance equal to nine (9) months of base salary plus accelerated vesting of twenty-five percent (25%) of unvested equity options.
+
+4. CONFIDENTIALITY AND PROPRIETARY INFORMATION
+Executive agrees to hold in strictest confidence all proprietary algorithms, intellectual property, trading strategies, investor rosters, and customer lists. These confidentiality obligations shall survive indefinitely following termination of employment.
+
+5. RESTRICTIVE COVENANTS & NON-COMPETITION
+During employment and for a period of eighteen (18) months following termination for any reason, Executive shall not directly or indirectly engage in, perform services for, consult with, or hold an ownership interest in any competing fintech or algorithmic trading company within the United States.
+
+6. NON-SOLICITATION OF EMPLOYEES AND CLIENTS
+For a period of twenty-four (24) months post-termination, Executive shall not solicit, recruit, hire, or encourage any employee, contractor, or commercial partner of the Company to terminate or alter their relationship with Company.
+
+7. MANDATORY ARBITRATION & GOVERNING LAW
+Any controversy, dispute, or claim arising out of or relating to this Agreement or Executive's employment shall be resolved exclusively through final and binding arbitration administered by JAMS in San Francisco, California, under California law.

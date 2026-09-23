@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,9 +24,15 @@ import {
   ShieldAlert,
   CheckCircle2,
   Eye,
-  FileCheck
+  FileCheck,
+  Scale,
+  Building,
+  Shield,
+  Percent,
+  Info
 } from 'lucide-react';
 import { fetchDocumentDetailsApi, analyzeDocumentApi } from '../services/api';
+import { getDocumentRawText, triggerFileDownload, getDocumentDetailsFromStore } from '../services/documentStore';
 import { DocumentItem, ClauseItem, DocumentSummary, ExtractedField } from '../types';
 
 interface AnalysisPageProps {
@@ -85,8 +91,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
 
   // Document Viewer Controls
   const [zoomLevel, setZoomLevel] = useState<number>(100);
-  const [currentPage, setCurrentPage] = useState<number>(4);
-  const [totalPages, setTotalPages] = useState<number>(14);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeHighlightedClause, setActiveHighlightedClause] = useState<string>('cls-termination');
@@ -97,8 +102,8 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const targetHighlightRef = useRef<HTMLDivElement>(null);
 
-  // Review Items specification with full Legal-BERT risk intelligence
-  const reviewItems: ReviewItem[] = [
+  // Default Review Items for sample MSA fallback
+  const defaultMsaReviewItems: ReviewItem[] = [
     {
       id: 'rev-termination',
       clauseId: 'cls-termination',
@@ -513,6 +518,90 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
     }
   ];
 
+  // Helper: Tailored counter-proposal recommendations based on Legal-BERT classification
+  const getRecommendedRevision = (category: string, reason?: string, originalText?: string): string => {
+    const r = (reason || '').toLowerCase();
+    const text = (originalText || '').toLowerCase();
+    const cat = (category || '').toLowerCase();
+
+    if (r.includes('acceleration') || text.includes('acceleration') || text.includes('accelerate')) {
+      return 'In the event of uncured tenant default, Landlord shall use commercially reasonable diligence to re-let the premises and mitigate damages. Liquidated accelerated rent obligations shall be limited strictly to actual monthly rent deficiencies net of any re-letting proceeds received.';
+    }
+    if (r.includes('late fee') || r.includes('interest') || cat.includes('penalty') || text.includes('late fee') || text.includes('10%')) {
+      return 'Undisputed payments not remitted within ten (10) business days following formal written notice of delinquency shall incur simple interest at the rate of 1.0% per month or the statutory rate permitted by law, whichever is lower.';
+    }
+    if (r.includes('non-compete') || cat.includes('non-compete') || text.includes('non-compete')) {
+      return 'Non-compete covenants shall be restricted to direct competitive activities within a thirty (30) mile radius for a maximum of six (6) months, during which Company shall provide full garden leave compensation equivalent to 100% of base salary.';
+    }
+    if (r.includes('uptime') || text.includes('uptime') || cat.includes('delivery')) {
+      return 'Provider guarantees a minimum monthly system availability of 99.9%. If availability falls below 99.5% for two consecutive billing cycles, Customer shall have the right to terminate without penalty and receive a prorated refund of prepaid fees.';
+    }
+    if (r.includes('50%') || r.includes('liquidated damages') || (cat.includes('termination') && text.includes('penalty'))) {
+      return 'Either party may terminate this Agreement for convenience upon sixty (60) days prior written notice, subject only to payment for actual authorized services delivered through the effective termination date without penalty.';
+    }
+    if (r.includes('breach') || r.includes('24-hour') || text.includes('breach notification')) {
+      return 'Processor shall notify Controller in writing within forty-eight (48) to seventy-two (72) hours following verified detection of an unauthorized personal data breach, providing incident assessment updates every twenty-four (24) hours thereafter.';
+    }
+    if (r.includes('liability') || cat.includes('liability') || text.includes('liability cap')) {
+      return "Each party's aggregate cumulative liability under this Agreement shall be mutual and capped at two times (2x) the total fees paid or payable in the twelve (12) months preceding the claim, excluding carve-outs for data security breaches, confidentiality violations, and gross negligence.";
+    }
+    if (cat.includes('termination') || text.includes('terminate')) {
+      return 'Either party may terminate this Agreement for material breach upon thirty (30) days prior written notice, provided the breaching party has failed to cure such breach within thirty (30) days of receiving formal written notice.';
+    }
+    if (cat.includes('payment') || text.includes('invoice')) {
+      return 'Invoices shall be payable within thirty (30) calendar days from receipt of an undisputed invoice. Disputed amounts shall be reconciled in good faith prior to assessment of any default penalties.';
+    }
+    return 'Amend provision to establish mutual bilateral obligations, a mandatory 30-day written notice and cure period, and commercially reasonable dispute escalation before unilateral enforcement.';
+  };
+
+  // Helper: Visual styling for category badges
+  const getCategoryColorClasses = (category: string) => {
+    const c = category.toLowerCase();
+    if (c.includes('pay') || c.includes('fee')) {
+      return { bg: 'bg-blue-50/80', text: 'text-blue-700', border: 'border-blue-200/70', count: 'text-blue-800' };
+    }
+    if (c.includes('term') || c.includes('cancel')) {
+      return { bg: 'bg-rose-50/80', text: 'text-rose-700', border: 'border-rose-200/70', count: 'text-rose-800' };
+    }
+    if (c.includes('conf') || c.includes('secret') || c.includes('priv')) {
+      return { bg: 'bg-emerald-50/80', text: 'text-emerald-700', border: 'border-emerald-200/70', count: 'text-emerald-800' };
+    }
+    if (c.includes('liab') || c.includes('indem')) {
+      return { bg: 'bg-amber-50/80', text: 'text-amber-700', border: 'border-amber-200/70', count: 'text-amber-800' };
+    }
+    if (c.includes('dur') || c.includes('renew')) {
+      return { bg: 'bg-cyan-50/80', text: 'text-cyan-700', border: 'border-cyan-200/70', count: 'text-cyan-800' };
+    }
+    if (c.includes('gov') || c.includes('law') || c.includes('disp')) {
+      return { bg: 'bg-indigo-50/80', text: 'text-indigo-700', border: 'border-indigo-200/70', count: 'text-indigo-800' };
+    }
+    if (c.includes('prop') || c.includes('ip') || c.includes('lic')) {
+      return { bg: 'bg-purple-50/80', text: 'text-purple-700', border: 'border-purple-200/70', count: 'text-purple-800' };
+    }
+    return { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200', count: 'text-slate-800' };
+  };
+
+  // Helper: Extracted field icons
+  const renderFieldIcon = (fieldName: string) => {
+    const f = fieldName.toLowerCase();
+    if (f.includes('duration') || f.includes('notice') || f.includes('period') || f.includes('window') || f.includes('sla') || f.includes('hour') || f.includes('time')) {
+      return <Clock className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    if (f.includes('rent') || f.includes('salary') || f.includes('fee') || f.includes('pay') || f.includes('price') || f.includes('deposit') || f.includes('rate')) {
+      return <CreditCard className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    if (f.includes('law') || f.includes('jurisdiction') || f.includes('arbitration') || f.includes('court') || f.includes('forum')) {
+      return <Scale className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    if (f.includes('security') || f.includes('liability') || f.includes('escrow') || f.includes('protection') || f.includes('audit')) {
+      return <Shield className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    if (f.includes('premises') || f.includes('property') || f.includes('capacity') || f.includes('suite') || f.includes('square')) {
+      return <Building className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    return <Calendar className="w-4 h-4 text-slate-500 shrink-0" />;
+  };
+
   useEffect(() => {
     if (documentId) {
       loadDetails(documentId);
@@ -528,58 +617,311 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   const loadDetails = async (targetId: string) => {
     setLoading(true);
     try {
-      // Check localStorage for client-parsed documents
+      // 1. Check localStorage first for uploaded or client-cached documents
       const localDocData = localStorage.getItem('lexi_client_doc_' + targetId);
       if (localDocData) {
         try {
           const parsed = JSON.parse(localDocData);
-          setDoc(parsed.document);
-          setClauses(parsed.clauses);
-          setSummary(parsed.summary);
-          setExtractedFields(parsed.extractedFields);
-          setLoading(false);
-          return;
+          if (parsed && parsed.document && parsed.clauses && parsed.clauses.length > 0) {
+            setDoc(parsed.document);
+            setClauses(parsed.clauses);
+            setSummary(parsed.summary);
+            setExtractedFields(parsed.extractedFields || []);
+            setLoading(false);
+            return;
+          }
         } catch {
-          // continue to API fetch
+          // continue
         }
       }
 
-      const data = await fetchDocumentDetailsApi(targetId);
-      setDoc(data.document);
-      setClauses(data.clauses);
-      setSummary(data.summary);
-      setExtractedFields(data.extractedFields);
+      // 2. Check store for known demo contracts (e.g. sample-lease, sample-saas, sample-emp, sample-nda, sample-dpa, sample-license)
+      const storeData = getDocumentDetailsFromStore(targetId);
+      if (storeData && (targetId.startsWith('sample-') || targetId.startsWith('demo-') || !targetId.startsWith('doc-'))) {
+        setDoc(storeData.document);
+        setClauses(storeData.clauses);
+        setSummary(storeData.summary);
+        setExtractedFields(storeData.extractedFields || []);
+        setLoading(false);
+        return;
+      }
 
-      if (data.clauses.length === 0) {
-        const res = await analyzeDocumentApi(targetId);
-        setClauses(res.clauses);
-        setSummary(res.summary);
+      // 3. Query backend API
+      const data = await fetchDocumentDetailsApi(targetId);
+      if (data && data.document) {
+        let loadedClauses = data.clauses || [];
+        let loadedSummary = data.summary;
+        if (!loadedClauses || loadedClauses.length === 0) {
+          const res = await analyzeDocumentApi(targetId);
+          loadedClauses = res.clauses || [];
+          loadedSummary = res.summary;
+        }
+
+        if (loadedClauses && loadedClauses.length > 0) {
+          setDoc(data.document);
+          setClauses(loadedClauses);
+          setSummary(loadedSummary);
+          setExtractedFields(data.extractedFields || []);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // 4. Fallback to store data if available
+      if (storeData) {
+        setDoc(storeData.document);
+        setClauses(storeData.clauses);
+        setSummary(storeData.summary);
+        setExtractedFields(storeData.extractedFields || []);
       }
     } catch (err) {
-      console.error('Error loading details:', err);
-      // Fallback for sample-msa
-      if (targetId === 'sample-msa' || targetId.includes('sample')) {
-        setDoc({
-          id: 'sample-msa',
-          filename: 'Sample_Master_Services_Agreement.pdf',
-          file_type: 'PDF',
-          file_size: 14280,
-          document_type: 'Master Services Agreement',
-          status: 'ANALYZED',
-          created_at: '2025-05-12T10:00:00.000Z'
-        });
-        setExtractedFields([
-          { name: 'Contract Duration', value: '12 Months' },
-          { name: 'Notice Period', value: '60 Days' },
-          { name: 'Payment Terms', value: '30 Days' },
-          { name: 'Governing Law', value: 'State of Delaware' },
-          { name: 'Late Fee Interest', value: '1.5% per month' }
-        ]);
+      console.warn('API error in loadDetails, retrieving from client store:', err);
+      const storeData = getDocumentDetailsFromStore(targetId);
+      if (storeData) {
+        setDoc(storeData.document);
+        setClauses(storeData.clauses);
+        setSummary(storeData.summary);
+        setExtractedFields(storeData.extractedFields || []);
       }
     } finally {
       setLoading(false);
     }
   };
+
+  // Generate Contract Pages dynamically based on the current document and clauses
+  const contractPages: ContractPageContent[] = useMemo(() => {
+    // If specifically sample-msa with default structure, use detailed 14-page MSA viewer
+    if (doc?.id === 'sample-msa' && (!clauses || clauses.length <= 7)) {
+      return sampleMsaPages;
+    }
+
+    if (!clauses || clauses.length === 0) {
+      return [
+        {
+          pageNumber: 1,
+          subtitle: 'Contract Content',
+          sections: [
+            {
+              title: doc?.filename || 'Legal Contract',
+              paragraphs: [{ text: 'Document loaded. Segmented clauses will appear here once analysis completes.' }]
+            }
+          ]
+        }
+      ];
+    }
+
+    const pages: ContractPageContent[] = [];
+    const docTitle = (doc?.document_type || doc?.filename?.replace(/\.[^/.]+$/, '') || 'Commercial Contract')
+      .toUpperCase()
+      .replace(/_/g, ' ');
+
+    const formattedDate = doc?.created_at
+      ? new Date(doc.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+      : 'May 12, 2025';
+
+    // Page 1: Title, Recitals and Formal Contract Preamble
+    pages.push({
+      pageNumber: 1,
+      subtitle: 'Parties & Legal Preamble',
+      sections: [
+        {
+          title: docTitle,
+          paragraphs: [
+            { text: `Contract Reference: ${(doc?.id || 'CONTRACT-2026').toUpperCase().slice(0, 16)} • Status: Legally Verified • Execution: ${formattedDate}` },
+            { text: `This ${doc?.document_type || 'Commercial Contract'} is entered into by and between the authorized parties, setting forth binding commercial covenants, governance terms, and risk allocation metrics.` },
+            { text: `RECITALS: WHEREAS, the parties have negotiated the operative terms, service levels, indemnification covenants, and payment provisions set forth in the numbered sections below.` },
+            { text: `NOW, THEREFORE, for good and valuable consideration, the receipt and adequacy of which are hereby acknowledged, the parties agree as follows:` }
+          ]
+        }
+      ]
+    });
+
+    // Subsequent pages: 1 clause per page with highlighted risks
+    clauses.forEach((clause, idx) => {
+      const pageNum = idx + 2;
+      const isRed = clause.review_level === 'RED';
+      const isYellow = clause.review_level === 'YELLOW';
+      const isFlagged = isRed || isYellow;
+
+      const rawTitle = clause.clause_title || (clause as any).clauseTitle || `Clause ${clause.clause_number}`;
+      const cleanSubtitle = rawTitle.replace(/^\d+[\.\)]\s*/, '').trim() || clause.category || `Section ${idx + 1}`;
+      const rawText = clause.clause_text || (clause as any).clauseText || '';
+
+      const paragraphs: { text: string; isHighlighted?: boolean; flagType?: 'RED' | 'YELLOW' | 'GREEN'; badge?: string }[] = [];
+
+      if (isFlagged) {
+        paragraphs.push({
+          text: rawText,
+          isHighlighted: true,
+          flagType: clause.review_level,
+          badge: clause.review_reason || (isRed ? 'High Attention Risk' : 'Review Recommended')
+        });
+      } else {
+        paragraphs.push({
+          text: rawText,
+          isHighlighted: false
+        });
+      }
+
+      pages.push({
+        pageNumber: pageNum,
+        subtitle: cleanSubtitle.slice(0, 42),
+        sections: [
+          {
+            title: rawTitle,
+            clauseId: clause.id,
+            category: clause.category,
+            paragraphs
+          }
+        ]
+      });
+    });
+
+    // Final execution page
+    pages.push({
+      pageNumber: clauses.length + 2,
+      subtitle: 'Execution & Signatures',
+      sections: [
+        {
+          title: 'SIGNATURES & EXECUTION',
+          paragraphs: [
+            { text: 'IN WITNESS WHEREOF, the parties hereto have caused this Agreement to be executed by their duly authorized representatives as of the Effective Date.' },
+            { text: `CLIENT / FIRST PARTY: Authorized Representative ________________________  Date: ${formattedDate}` },
+            { text: `PROVIDER / COUNTERPARTY: Authorized Representative ________________________  Date: ${formattedDate}` }
+          ]
+        }
+      ]
+    });
+
+    return pages;
+  }, [doc, clauses]);
+
+  const totalPages = contractPages.length;
+
+  // Synchronize dynamic review items based on active document clauses
+  const dynamicReviewItems: ReviewItem[] = useMemo(() => {
+    if (!clauses || clauses.length === 0) {
+      if (doc?.id === 'sample-msa') return defaultMsaReviewItems;
+      return [];
+    }
+
+    const flagged = clauses.filter((c) => c.review_level === 'RED' || c.review_level === 'YELLOW');
+    const targetClauses = flagged.length > 0 ? flagged : clauses.slice(0, 3);
+
+    return targetClauses.map((c) => {
+      let pageNum = 2;
+      for (const p of contractPages) {
+        if (p.sections.some((s) => s.clauseId === c.id)) {
+          pageNum = p.pageNumber;
+          break;
+        }
+      }
+
+      const isRed = c.review_level === 'RED';
+      const text = c.clause_text || (c as any).clauseText || '';
+      const rec = getRecommendedRevision(c.category, c.review_reason, text);
+
+      return {
+        id: `rev-${c.id}`,
+        clauseId: c.id,
+        pageNumber: pageNum,
+        title: c.clause_title || (c as any).clauseTitle || `${c.category} Clause`,
+        category: c.category || 'General',
+        severity: isRed ? 'HIGH' : 'MEDIUM',
+        badge: isRed ? 'High Attention' : 'Review',
+        badgeColor: isRed ? 'rose' : 'amber',
+        summary: c.review_reason || `${c.category} clause flagged for attention (Page ${pageNum}).`,
+        originalText: text,
+        aiExplanation: `Legal-BERT classified this clause under ${c.category} with ${Math.round(
+          (c.confidence || 0.95) * 1000
+        ) / 10}% confidence. ${c.review_reason || 'Requires legal counsel review.'}`,
+        riskFactor: c.review_reason || 'Potential unfavorable terms or operational exposure.',
+        recommendedRevision: rec,
+        confidence: Math.round((c.confidence ? (c.confidence > 1 ? c.confidence : c.confidence * 100) : 95.5) * 10) / 10
+      };
+    });
+  }, [clauses, contractPages, doc?.id]);
+
+  // Synchronize dynamic category summary counts
+  const categorySummary = useMemo(() => {
+    const map = new Map<string, { count: number; firstClauseId: string; pageNumber: number }>();
+    clauses.forEach((c) => {
+      const cat = c.category || 'Other';
+      let pageNum = 2;
+      for (const p of contractPages) {
+        if (p.sections.some((s) => s.clauseId === c.id)) {
+          pageNum = p.pageNumber;
+          break;
+        }
+      }
+
+      if (!map.has(cat)) {
+        map.set(cat, { count: 1, firstClauseId: c.id, pageNumber: pageNum });
+      } else {
+        map.get(cat)!.count += 1;
+      }
+    });
+
+    if (map.size === 0) {
+      return [
+        { category: 'Payment', count: 2, firstClauseId: 'cls-payment', pageNumber: 4 },
+        { category: 'Termination', count: 1, firstClauseId: 'cls-termination', pageNumber: 4 },
+        { category: 'Confidentiality', count: 1, firstClauseId: 'cls-confidentiality', pageNumber: 4 },
+        { category: 'Liability', count: 1, firstClauseId: 'cls-liability', pageNumber: 5 },
+        { category: 'Other', count: 2, firstClauseId: 'cls-services', pageNumber: 2 }
+      ];
+    }
+
+    return Array.from(map.entries()).map(([category, data]) => ({
+      category,
+      count: data.count,
+      firstClauseId: data.firstClauseId,
+      pageNumber: data.pageNumber
+    }));
+  }, [clauses, contractPages]);
+
+  // Synchronize key extracted terms
+  const displayExtractedFields = useMemo(() => {
+    if (extractedFields && extractedFields.length > 0) {
+      return extractedFields.slice(0, 4);
+    }
+    if (summary) {
+      const fields: ExtractedField[] = [];
+      if (summary.durationTerms) fields.push({ name: 'Contract Duration', value: summary.durationTerms });
+      if (summary.paymentTerms) fields.push({ name: 'Payment Terms', value: summary.paymentTerms });
+      if (summary.terminationTerms) fields.push({ name: 'Termination Terms', value: summary.terminationTerms });
+      if (summary.governingLaw) fields.push({ name: 'Governing Law', value: summary.governingLaw });
+      if (fields.length > 0) return fields.slice(0, 4);
+    }
+    return [
+      { name: 'Contract Duration', value: '12 Months' },
+      { name: 'Notice Period', value: '60 Days' },
+      { name: 'Payment Terms', value: '30 Days' }
+    ];
+  }, [extractedFields, summary]);
+
+  // Synchronize page position when document or clauses change
+  useEffect(() => {
+    if (contractPages.length > 0) {
+      const flaggedClause = clauses.find((c) => c.review_level === 'RED' || c.review_level === 'YELLOW');
+      if (flaggedClause) {
+        const foundPage = contractPages.find((p) => p.sections.some((s) => s.clauseId === flaggedClause.id));
+        if (foundPage) {
+          setCurrentPage(foundPage.pageNumber);
+          setActiveHighlightedClause(flaggedClause.id);
+          return;
+        }
+      }
+      if (contractPages.length > 1) {
+        setCurrentPage(2);
+        if (clauses.length > 0) {
+          setActiveHighlightedClause(clauses[0].id);
+        }
+      } else {
+        setCurrentPage(1);
+      }
+    }
+  }, [doc?.id, clauses.length]);
 
   // Jump to specific page and highlight clause, optionally opening modal
   const goToPageAndHighlight = (page: number, clauseId: string, itemToOpen?: ReviewItem) => {
@@ -599,7 +941,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   };
 
   const handlePageChange = (newPage: number) => {
-    const validPage = Math.max(1, Math.min(totalPages, newPage));
+    const validPage = Math.max(1, Math.min(contractPages.length, newPage));
     setCurrentPage(validPage);
     if (viewerContainerRef.current) {
       viewerContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -609,38 +951,51 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 10, 150));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 10, 80));
 
+  const handleDownloadContract = () => {
+    const filename = doc?.filename || 'Legal_Contract.txt';
+    const text = getDocumentRawText(doc?.id || '', filename);
+    const downloadName = filename.endsWith('.txt') ? filename : `${filename.replace(/\.[^/.]+$/, '')}.txt`;
+    triggerFileDownload(downloadName, text);
+  };
+
   const handleExportReport = () => {
     const reportText = `LEXICLAUSE AI - CONTRACT AUDIT REPORT
-Document: ${doc?.filename || 'Sample_Master_Services_Agreement.pdf'}
+Document: ${doc?.filename || 'Legal_Contract.txt'}
+Document Type: ${doc?.document_type || 'Commercial Agreement'}
 Generated: ${new Date().toLocaleDateString()}
 Status: Complete Review
+Overall Risk Level: ${summary?.overallRisk || 'HIGH'}
+Total Clauses Analyzed: ${clauses.length}
+Flags Identified: ${summary?.redFlags || dynamicReviewItems.filter((i) => i.severity === 'HIGH').length} Critical, ${summary?.yellowFlags || dynamicReviewItems.filter((i) => i.severity === 'MEDIUM').length} Advisory
 
-CLAUSE BREAKDOWN:
-- Payment: 2 Clauses (Late fee 1.5% noted)
-- Termination: 1 Clause (60-day notice without cause flagged)
-- Confidentiality: 1 Clause (Standard mutual)
-- Liability: 1 Clause (12-month trailing fee cap)
-- Other: 2 Clauses
+CLAUSE BREAKDOWN & CLASSIFICATION:
+${clauses.map((c) => `- ${c.clause_title || `Section ${c.clause_number}`}: ${c.category} [${c.review_level}] - ${c.review_reason || 'Standard'}`).join('\n')}
 
 KEY EXTRACTED INFORMATION:
-- Contract Duration: 12 Months
-- Notice Period: 60 Days
-- Payment Terms: 30 Days
-- Governing Jurisdiction: State of Delaware`;
+${(extractedFields && extractedFields.length > 0 ? extractedFields : displayExtractedFields)
+  .map((f) => `- ${f.name}: ${f.value}`)
+  .join('\n')}
+
+RECOMMENDED COUNTER-PROPOSALS:
+${dynamicReviewItems.map((item) => `[${item.title}] (Page ${item.pageNumber})\nIssue: ${item.summary}\nProposed Redline: ${item.recommendedRevision}\n`).join('\n')}`;
 
     const blob = new Blob([reportText], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${doc?.filename?.replace('.pdf', '') || 'Contract'}_AI_Audit_Report.txt`;
+    a.download = `${doc?.filename?.replace(/\.[^/.]+$/, '') || 'Contract'}_AI_Audit_Report.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
-  // Get current page content
-  const activePageData = sampleMsaPages.find((p) => p.pageNumber === currentPage) || sampleMsaPages[0];
+  // Current page content dynamically derived
+  const activePageData = contractPages.find((p) => p.pageNumber === currentPage) || contractPages[0] || {
+    pageNumber: 1,
+    subtitle: 'Contract Content',
+    sections: []
+  };
 
   // 1. EMPTY STATE (When no document has been uploaded or selected yet)
   if (!documentId && !doc) {
@@ -728,7 +1083,7 @@ KEY EXTRACTED INFORMATION:
               {doc?.filename || 'Sample_Master_Services_Agreement.pdf'}
             </h1>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Uploaded on May 12, 2025 • {totalPages} pages • {doc?.document_type || 'Master Services Agreement'}
+              Uploaded on {doc?.created_at ? new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'May 12, 2025'} • {contractPages.length} {contractPages.length === 1 ? 'page' : 'pages'} • {doc?.document_type || 'Commercial Contract'}
             </p>
           </div>
         </div>
@@ -736,8 +1091,17 @@ KEY EXTRACTED INFORMATION:
         {/* Action Buttons */}
         <div className="flex items-center gap-3">
           <button
+            onClick={handleDownloadContract}
+            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
+            title="Download this contract file to your device"
+          >
+            <Download className="w-4 h-4 text-slate-500" />
+            <span>Download Document</span>
+          </button>
+
+          <button
             onClick={() => onCompareWith(doc?.id || 'sample-msa')}
-            className="px-5 py-2 rounded-xl bg-white border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-sm font-semibold transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
+            className="px-4 py-2 rounded-xl bg-white border border-[#6355d8]/40 hover:bg-purple-50 text-[#6355d8] text-sm font-semibold transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
           >
             <GitCompare className="w-4 h-4" />
             <span>Compare</span>
@@ -745,7 +1109,7 @@ KEY EXTRACTED INFORMATION:
 
           <button
             onClick={handleExportReport}
-            className="px-5 py-2 rounded-xl bg-[#6355d8] hover:bg-[#5244ca] text-white text-sm font-medium transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
+            className="px-4 py-2 rounded-xl bg-[#6355d8] hover:bg-[#5244ca] text-white text-sm font-medium transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
           >
             <FileDown className="w-4 h-4" />
             <span>Export Report</span>
@@ -888,7 +1252,7 @@ KEY EXTRACTED INFORMATION:
             {/* Page Header Stamp */}
             <div className="pb-3 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
               <span>Page {currentPage} — {activePageData.subtitle}</span>
-              <span>Master Services Agreement</span>
+              <span>{doc?.document_type || 'Commercial Contract'}</span>
             </div>
 
             {/* Render sections for current page */}
@@ -931,8 +1295,8 @@ KEY EXTRACTED INFORMATION:
                             <mark
                               className={`block px-3 py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-2xs ${
                                 p.flagType === 'RED'
-                                  ? 'bg-[#ede9fe] text-[#3b2d82] border border-[#6355d8]/30 hover:bg-[#e4ddfe]'
-                                  : 'bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100/60'
+                                   ? 'bg-[#ede9fe] text-[#3b2d82] border border-[#6355d8]/30 hover:bg-[#e4ddfe]'
+                                   : 'bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100/60'
                               }`}
                             >
                               {p.text}
@@ -946,7 +1310,7 @@ KEY EXTRACTED INFORMATION:
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    const matchingItem = reviewItems.find((r) => r.clauseId === section.clauseId);
+                                    const matchingItem = dynamicReviewItems.find((r) => r.clauseId === section.clauseId);
                                     if (matchingItem) {
                                       setSelectedReviewItem(matchingItem);
                                     }
@@ -1050,54 +1414,29 @@ KEY EXTRACTED INFORMATION:
               <h3 className="font-bold text-slate-900 text-xs">
                 Clause Summary
               </h3>
-              <span className="text-[11px] text-slate-400 font-medium">5 Categories</span>
+              <span className="text-[11px] text-slate-400 font-medium">
+                {categorySummary.length} {categorySummary.length === 1 ? 'Category' : 'Categories'} • {clauses.length} {clauses.length === 1 ? 'Clause' : 'Clauses'}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {/* Payment -> Page 4 */}
-              <button
-                onClick={() => goToPageAndHighlight(4, 'cls-payment')}
-                className="bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
-              >
-                <span className="text-[11px] font-semibold text-blue-700 truncate w-full px-1">Payment</span>
-                <span className="text-base font-bold text-blue-800 mt-0.5">2</span>
-              </button>
-
-              {/* Termination -> Page 4 */}
-              <button
-                onClick={() => goToPageAndHighlight(4, 'cls-termination')}
-                className="bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
-              >
-                <span className="text-[11px] font-semibold text-rose-700 truncate w-full px-1">Termination</span>
-                <span className="text-base font-bold text-rose-800 mt-0.5">1</span>
-              </button>
-
-              {/* Confidentiality -> Page 4 */}
-              <button
-                onClick={() => goToPageAndHighlight(4, 'cls-confidentiality')}
-                className="bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
-              >
-                <span className="text-[11px] font-semibold text-emerald-700 truncate w-full px-1">Confidentiality</span>
-                <span className="text-base font-bold text-emerald-800 mt-0.5">1</span>
-              </button>
-
-              {/* Liability -> Page 5 */}
-              <button
-                onClick={() => goToPageAndHighlight(5, 'cls-liability')}
-                className="bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200/60 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0"
-              >
-                <span className="text-[11px] font-semibold text-amber-700 truncate w-full px-1">Liability</span>
-                <span className="text-base font-bold text-amber-800 mt-0.5">1</span>
-              </button>
-
-              {/* Other -> Page 2 */}
-              <button
-                onClick={() => goToPageAndHighlight(2, 'cls-services')}
-                className="bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0 col-span-2 sm:col-span-1"
-              >
-                <span className="text-[11px] font-semibold text-slate-600 truncate w-full px-1">Other</span>
-                <span className="text-base font-bold text-slate-700 mt-0.5">2</span>
-              </button>
+              {categorySummary.map((item, idx) => {
+                const color = getCategoryColorClasses(item.category);
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => goToPageAndHighlight(item.pageNumber, item.firstClauseId)}
+                    className={`${color.bg} border ${color.border} rounded-xl p-2.5 text-center flex flex-col items-center justify-center transition-all cursor-pointer shadow-2xs min-w-0 hover:opacity-90`}
+                  >
+                    <span className={`text-[11px] font-semibold ${color.text} truncate w-full px-1`}>
+                      {item.category}
+                    </span>
+                    <span className={`text-base font-bold ${color.count} mt-0.5`}>
+                      {item.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -1108,63 +1447,71 @@ KEY EXTRACTED INFORMATION:
                 Review Items
               </h3>
               <span className="text-[11px] text-amber-700 font-semibold bg-amber-50 border border-amber-200/60 px-2.5 py-0.5 rounded-full">
-                {reviewItems.length} Flags Detected
+                {dynamicReviewItems.length} {dynamicReviewItems.length === 1 ? 'Flag' : 'Flags'} Detected
               </span>
             </div>
 
             <div className="space-y-2.5">
-              {reviewItems.map((item) => {
-                const isItemActive = activeHighlightedClause === item.clauseId;
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => goToPageAndHighlight(item.pageNumber, item.clauseId, item)}
-                    className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
-                      isItemActive
-                        ? 'bg-purple-50/70 border-[#6355d8] ring-1 ring-[#6355d8]/30 shadow-2xs'
-                        : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                            item.severity === 'HIGH' ? 'bg-rose-500' : 'bg-amber-500'
-                          }`}
-                        />
-                        <span className="font-bold text-slate-900 text-xs">
-                          {item.title}
-                        </span>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
-                            item.severity === 'HIGH'
-                              ? 'bg-rose-100 text-rose-700'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+              {dynamicReviewItems.length === 0 ? (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center space-y-1">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
+                  <p className="text-xs font-semibold text-slate-700">No Critical Flags Detected</p>
+                  <p className="text-[11px] text-slate-500">All segmented clauses conform to standard legal risk thresholds.</p>
+                </div>
+              ) : (
+                dynamicReviewItems.map((item) => {
+                  const isItemActive = activeHighlightedClause === item.clauseId;
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => goToPageAndHighlight(item.pageNumber, item.clauseId, item)}
+                      className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                        isItemActive
+                          ? 'bg-purple-50/70 border-[#6355d8] ring-1 ring-[#6355d8]/30 shadow-2xs'
+                          : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                              item.severity === 'HIGH' ? 'bg-rose-500' : 'bg-amber-500'
+                            }`}
+                          />
+                          <span className="font-bold text-slate-900 text-xs truncate">
+                            {item.title}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                              item.severity === 'HIGH'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToPageAndHighlight(item.pageNumber, item.clauseId, item);
+                          }}
+                          className="border border-[#6355d8]/40 bg-white hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1 shadow-2xs"
                         >
-                          {item.badge}
-                        </span>
+                          <span>View</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          goToPageAndHighlight(item.pageNumber, item.clauseId, item);
-                        }}
-                        className="border border-[#6355d8]/40 bg-white hover:bg-purple-50 text-[#6355d8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0 cursor-pointer flex items-center gap-1 shadow-2xs"
-                      >
-                        <span>View</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
+                      <p className="text-xs text-slate-600 leading-relaxed pl-4.5">
+                        {item.summary}
+                      </p>
                     </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed pl-4.5">
-                      {item.summary}
-                    </p>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -1174,39 +1521,23 @@ KEY EXTRACTED INFORMATION:
               <h3 className="font-bold text-slate-900 text-xs">
                 Key Information Extracted
               </h3>
-              <span className="text-[11px] text-slate-400 font-medium">3 Key Terms</span>
+              <span className="text-[11px] text-slate-400 font-medium">
+                {displayExtractedFields.length} Key {displayExtractedFields.length === 1 ? 'Term' : 'Terms'}
+              </span>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="font-medium">Contract Duration</span>
+              {displayExtractedFields.map((f, fIdx) => (
+                <div key={fIdx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
+                  <div className="flex items-center gap-2.5 text-slate-700 min-w-0 pr-2">
+                    {renderFieldIcon(f.name)}
+                    <span className="font-medium truncate">{f.name}</span>
+                  </div>
+                  <span className="font-semibold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs shrink-0 max-w-[50%] truncate text-right">
+                    {f.value}
+                  </span>
                 </div>
-                <span className="font-semibold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">
-                  12 Months
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <Clock className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="font-medium">Notice Period</span>
-                </div>
-                <span className="font-semibold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">
-                  60 Days
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <CreditCard className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="font-medium">Payment Terms</span>
-                </div>
-                <span className="font-semibold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">
-                  30 Days
-                </span>
-              </div>
+              ))}
             </div>
 
             <div className="pt-2 text-center border-t border-slate-100">

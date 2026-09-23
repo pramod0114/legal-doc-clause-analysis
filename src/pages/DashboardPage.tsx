@@ -10,7 +10,8 @@ import {
   Clock,
   Loader2,
   Activity,
-  Users
+  Users,
+  Download
 } from 'lucide-react';
 import {
   BarChart,
@@ -24,7 +25,7 @@ import {
   Cell
 } from 'recharts';
 import { fetchDashboardStatsApi, loadSampleContractsApi } from '../services/api';
-import { getStoredDocuments, computeDashboardStats, seedDemoContracts } from '../services/documentStore';
+import { getStoredDocuments, computeDashboardStats, seedDemoContracts, getDocumentRawText, triggerFileDownload } from '../services/documentStore';
 import { DashboardStats, DocumentItem } from '../types';
 
 interface DashboardPageProps {
@@ -378,6 +379,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, onSe
               </div>
 
               <div className="flex items-center gap-2 sm:self-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = getDocumentRawText(docItem.id, docItem.filename);
+                    const dlName = docItem.filename.endsWith('.txt') ? docItem.filename : `${docItem.filename.replace(/\.[^/.]+$/, '')}.txt`;
+                    triggerFileDownload(dlName, text);
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Download contract document"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Download</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => onSelectDocument(docItem.id)}
