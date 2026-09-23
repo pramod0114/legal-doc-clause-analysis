@@ -15,9 +15,14 @@ import {
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'lexi_clause_super_secret_jwt_key_2026_mca_project';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const UPLOAD_DIR = isServerless ? '/tmp/lexiclause-uploads' : path.join(process.cwd(), 'uploads');
+try {
+  if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Notice: Could not create upload directory:', err);
 }
 
 const storage = multer.diskStorage({

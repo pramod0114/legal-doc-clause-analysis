@@ -12,6 +12,36 @@ import {
 
 const API_BASE = '/api';
 
+async function safeParseJson<T = any>(res: Response, fallbackErrMsg: string): Promise<T> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const text = await res.text().catch(() => '');
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error('Backend API endpoint not reachable (404). If deployed on Vercel, ensure vercel.json API rewrites are active.');
+      }
+      throw new Error(`Server returned error (${res.status}): ${text.slice(0, 100) || fallbackErrMsg}`);
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new Error(`Invalid response format from server: expected JSON but received ${contentType || 'HTML'}`);
+    }
+  }
+
+  let data: any;
+  try {
+    data = await res.json();
+  } catch (err: any) {
+    throw new Error(`Could not parse JSON response from server: ${err.message}`);
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.error || fallbackErrMsg);
+  }
+  return data;
+}
+
 function getHeaders() {
   const token = localStorage.getItem('lexi_clause_token');
   return {
@@ -27,9 +57,7 @@ export async function loginApi(email: string, password: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password })
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Login failed.');
-  return data;
+  return safeParseJson(res, 'Login failed.');
 }
 
 export async function registerApi(name: string, email: string, password: string) {
@@ -38,15 +66,12 @@ export async function registerApi(name: string, email: string, password: string)
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, email, password })
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Registration failed.');
-  return data;
+  return safeParseJson(res, 'Registration failed.');
 }
 
 export async function getCurrentUserApi() {
   const res = await fetch(`${API_BASE}/auth/me`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch profile.');
+  const data = await safeParseJson(res, 'Failed to fetch profile.');
   return data.user as User;
 }
 
@@ -63,15 +88,12 @@ export async function uploadDocumentApi(file: File) {
     },
     body: formData
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Upload failed.');
-  return data;
+  return safeParseJson(res, 'Upload failed.');
 }
 
 export async function fetchDocumentsApi(): Promise<DocumentItem[]> {
   const res = await fetch(`${API_BASE}/documents`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch documents.');
+  const data = await safeParseJson(res, 'Failed to fetch documents.');
   return data.documents;
 }
 
@@ -82,9 +104,7 @@ export async function fetchDocumentDetailsApi(id: string): Promise<{
   extractedFields: ExtractedField[];
 }> {
   const res = await fetch(`${API_BASE}/documents/${id}`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to load document details.');
-  return data;
+  return safeParseJson(res, 'Failed to load document details.');
 }
 
 export async function analyzeDocumentApi(id: string): Promise<{
@@ -95,9 +115,7 @@ export async function analyzeDocumentApi(id: string): Promise<{
     method: 'POST',
     headers: getHeaders()
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Analysis failed.');
-  return data;
+  return safeParseJson(res, 'Analysis failed.');
 }
 
 export async function loadSampleContractsApi() {
@@ -105,16 +123,13 @@ export async function loadSampleContractsApi() {
     method: 'POST',
     headers: getHeaders()
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to load samples.');
-  return data;
+  return safeParseJson(res, 'Failed to load samples.');
 }
 
 export async function searchDocumentClausesApi(id: string, query: string, category: string = 'ALL', reviewLevel: string = 'ALL') {
   const url = `${API_BASE}/documents/${id}/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&reviewLevel=${encodeURIComponent(reviewLevel)}`;
   const res = await fetch(url, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Search failed.');
+  const data = await safeParseJson(res, 'Search failed.');
   return data.results as ClauseItem[];
 }
 
@@ -123,9 +138,7 @@ export async function deleteDocumentApi(id: string) {
     method: 'DELETE',
     headers: getHeaders()
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Delete failed.');
-  return data;
+  return safeParseJson(res, 'Delete failed.');
 }
 
 // COMPARISONS
@@ -135,9 +148,7 @@ export async function createComparisonApi(docAId: string, docBId: string): Promi
     headers: getHeaders(),
     body: JSON.stringify({ docAId, docBId })
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Comparison failed.');
-  return data;
+  return safeParseJson(res, 'Comparison failed.');
 }
 
 export async function getComparisonDetailsApi(id: string): Promise<{
@@ -147,23 +158,18 @@ export async function getComparisonDetailsApi(id: string): Promise<{
   results: any[];
 }> {
   const res = await fetch(`${API_BASE}/comparisons/${id}`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch comparison.');
-  return data;
+  return safeParseJson(res, 'Failed to fetch comparison.');
 }
 
 // ADMIN & DASHBOARD
 export async function fetchDashboardStatsApi(): Promise<DashboardStats> {
   const res = await fetch(`${API_BASE}/admin/dashboard-stats`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch dashboard stats.');
-  return data;
+  return safeParseJson(res, 'Failed to fetch dashboard stats.');
 }
 
 export async function fetchAdminUsersApi(): Promise<User[]> {
   const res = await fetch(`${API_BASE}/admin/users`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch users.');
+  const data = await safeParseJson(res, 'Failed to fetch users.');
   return data.users;
 }
 
@@ -172,15 +178,12 @@ export async function toggleUserStatusApi(userId: string) {
     method: 'POST',
     headers: getHeaders()
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to toggle user status.');
-  return data;
+  return safeParseJson(res, 'Failed to toggle user status.');
 }
 
 export async function fetchCategoriesApi(): Promise<CategoryItem[]> {
   const res = await fetch(`${API_BASE}/admin/categories`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch categories.');
+  const data = await safeParseJson(res, 'Failed to fetch categories.');
   return data.categories;
 }
 
@@ -190,14 +193,10 @@ export async function createCategoryApi(name: string, description: string) {
     headers: getHeaders(),
     body: JSON.stringify({ name, description })
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to create category.');
-  return data;
+  return safeParseJson(res, 'Failed to create category.');
 }
 
 export async function fetchModelPerformanceApi(): Promise<ModelPerformanceData> {
   const res = await fetch(`${API_BASE}/admin/model-performance`, { headers: getHeaders() });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to fetch model metrics.');
-  return data;
+  return safeParseJson(res, 'Failed to fetch model metrics.');
 }

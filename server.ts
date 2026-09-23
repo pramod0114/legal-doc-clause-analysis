@@ -1,43 +1,11 @@
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import authRouter from './src/server/routes/auth.ts';
-import documentsRouter from './src/server/routes/documents.ts';
-import comparisonsRouter from './src/server/routes/comparisons.ts';
-import adminRouter from './src/server/routes/admin.ts';
+import { createExpressApp } from './src/server/app.ts';
 
 async function startServer() {
-  const app = express();
+  const app = createExpressApp();
   const PORT = parseInt(process.env.PORT || '3000', 10);
-
-  app.use(express.json({ limit: '20mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '20mb' }));
-
-  // CORS Headers
-  app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-    if (req.method === 'OPTIONS') {
-      return res.sendStatus(200);
-    }
-    next();
-  });
-
-  // Static files in /public (sample contract downloads, assets)
-  app.use(express.static(path.join(process.cwd(), 'public')));
-
-  // API Routes
-  app.use('/api/auth', authRouter);
-  app.use('/api/documents', documentsRouter);
-  app.use('/api/comparisons', comparisonsRouter);
-  app.use('/api/admin', adminRouter);
-  app.use('/api/dashboard', adminRouter);
-
-  // Health check endpoint
-  app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', service: 'LexiClause AI Platform', timestamp: new Date().toISOString() });
-  });
 
   // Vite middleware for development vs static build serving for production
   if (process.env.NODE_ENV !== 'production') {

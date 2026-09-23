@@ -3,11 +3,16 @@ import path from 'path';
 import initSqlJs, { Database } from 'sql.js';
 import bcrypt from 'bcryptjs';
 
-const DB_DIR = path.join(process.cwd(), 'data');
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DB_DIR = isServerless ? '/tmp/lexiclause' : path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DB_DIR, 'lexiclause.db');
 
-if (!fs.existsSync(DB_DIR)) {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Notice: Could not create persistent DB directory, operating in-memory:', err);
 }
 
 let dbInstance: Database | null = null;
@@ -17,10 +22,14 @@ export async function getDb(): Promise<Database> {
 
   const SQL = await initSqlJs();
   
-  if (fs.existsSync(DB_PATH)) {
-    const filebuffer = fs.readFileSync(DB_PATH);
-    dbInstance = new SQL.Database(filebuffer);
-  } else {
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const filebuffer = fs.readFileSync(DB_PATH);
+      dbInstance = new SQL.Database(filebuffer);
+    } else {
+      dbInstance = new SQL.Database();
+    }
+  } catch (err) {
     dbInstance = new SQL.Database();
   }
 
@@ -31,9 +40,13 @@ export async function getDb(): Promise<Database> {
 
 export function saveDb() {
   if (!dbInstance) return;
-  const data = dbInstance.export();
-  const buffer = Buffer.from(data);
-  fs.writeFileSync(DB_PATH, buffer);
+  try {
+    const data = dbInstance.export();
+    const buffer = Buffer.from(data);
+    fs.writeFileSync(DB_PATH, buffer);
+  } catch (err) {
+    // In-memory operation fallback for serverless
+  }
 }
 
 function initSchema(db: Database) {

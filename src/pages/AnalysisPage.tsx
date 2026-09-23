@@ -60,6 +60,22 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ documentId, setActiv
     setLoading(true);
     try {
       const targetId = documentId || 'sample-msa';
+      
+      const localDocData = localStorage.getItem('lexi_client_doc_' + targetId);
+      if (localDocData) {
+        try {
+          const parsed = JSON.parse(localDocData);
+          setDoc(parsed.document);
+          setClauses(parsed.clauses);
+          setSummary(parsed.summary);
+          setExtractedFields(parsed.extractedFields);
+          setLoading(false);
+          return;
+        } catch {
+          // continue to API fetch
+        }
+      }
+
       const data = await fetchDocumentDetailsApi(targetId);
       setDoc(data.document);
       setClauses(data.clauses);
